@@ -222,6 +222,11 @@
     <string name="every_day">Täglich</string>
     <string name="workdays">Mo bis Fr</string>
     <string name="weekend">Wochenende</string>
+    <string name="schedule_summary">%1$s %2$s · %3$s: %4$s</string>
+    <string name="unknown_target">Unbekannt</string>
+    <string name="timer_summary">%1$s: %2$s um %3$s</string>
+    <string name="timer_dialog_title">Timer stellen</string>
+    <string name="timer_set_at">Timer gestellt, läuft um %1$s ab</string>
 
     <!-- Rules -->
     <string name="rules_title">Regeln</string>

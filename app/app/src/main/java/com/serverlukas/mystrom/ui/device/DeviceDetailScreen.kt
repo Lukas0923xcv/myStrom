@@ -54,8 +54,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.serverlukas.mystrom.R
 import com.serverlukas.mystrom.api.models.DeviceOut
-import com.serverlukas.mystrom.api.models.RuleOut
-import com.serverlukas.mystrom.api.models.ScheduleOut
 import com.serverlukas.mystrom.api.models.TimerOut
 import com.serverlukas.mystrom.data.HistoryRange
 import com.serverlukas.mystrom.ui.common.DeviceIcon
@@ -64,6 +62,10 @@ import com.serverlukas.mystrom.ui.common.ErrorState
 import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.common.LineChart
 import com.serverlukas.mystrom.ui.common.LoadingBox
+import com.serverlukas.mystrom.ui.common.Names
+import com.serverlukas.mystrom.ui.common.ruleSummary
+import com.serverlukas.mystrom.ui.common.ruleTypeLabel
+import com.serverlukas.mystrom.ui.common.scheduleSummary
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.celsius
 import com.serverlukas.mystrom.ui.common.dateTime
@@ -77,8 +79,6 @@ import java.time.temporal.IsoFields
 class DetailLinks(
     val onSchedule: ((scheduleId: Int) -> Unit)? = null,
     val onRule: ((ruleId: Int) -> Unit)? = null,
-    val scheduleSummary: (@Composable (ScheduleOut) -> String)? = null,
-    val ruleSummary: (@Composable (RuleOut) -> String)? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,7 +152,7 @@ private fun DetailContent(s: DetailState, device: DeviceOut, vm: DeviceDetailVie
             if (s.schedules.isEmpty()) item { EmptyHint(stringResource(R.string.none)) }
             items(s.schedules, key = { "s${it.id}" }) { schedule ->
                 ListItem(
-                    headlineContent = { Text(links.scheduleSummary?.invoke(schedule) ?: schedule.time) },
+                    headlineContent = { Text(scheduleSummary(schedule, Names(listOf(device)))) },
                     supportingContent = {
                         Text(
                             schedule.nextRunAt?.let { stringResource(R.string.schedule_next, dateTime(it)) }
@@ -168,8 +168,8 @@ private fun DetailContent(s: DetailState, device: DeviceOut, vm: DeviceDetailVie
             if (s.rules.isEmpty()) item { EmptyHint(stringResource(R.string.none)) }
             items(s.rules, key = { "r${it.id}" }) { rule ->
                 ListItem(
-                    headlineContent = { Text(rule.name?.takeIf { it.isNotBlank() } ?: links.ruleSummary?.invoke(rule) ?: rule.type.value) },
-                    supportingContent = links.ruleSummary?.let { summary -> { Text(summary(rule)) } },
+                    headlineContent = { Text(rule.name?.takeIf { it.isNotBlank() } ?: ruleTypeLabel(rule.type.value)) },
+                    supportingContent = { Text(ruleSummary(rule)) },
                     trailingContent = { Switch(checked = rule.enabled != false, onCheckedChange = null) },
                     modifier = Modifier.clickable { links.onRule.invoke(rule.id) },
                 )
