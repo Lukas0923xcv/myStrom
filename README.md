@@ -67,7 +67,7 @@ Aktualisieren:
 Voraussetzungen:
 
 - JDK 17 oder neuer (getestet mit 21)
-- Android SDK mit Plattform 37.2 und Build-Tools 37, am einfachsten über Android Studio. Ohne Android Studio: die Command-line Tools installieren und den Pfad in `app/local.properties` eintragen, z. B. `sdk.dir=/home/lukas/Android/Sdk`.
+- Android SDK mit Plattform 37.2 und Build-Tools 37, am einfachsten über Android Studio. Ohne Android Studio: die Command-line Tools installieren und den Pfad in `app/local.properties` eintragen, z. B. `sdk.dir=$HOME/Android/Sdk` mit ausgeschriebenem Pfad.
 
 Debug-APK bauen:
 
