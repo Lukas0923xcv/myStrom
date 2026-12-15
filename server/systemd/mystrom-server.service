@@ -9,6 +9,9 @@ Type=simple
 User=mystrom
 Group=mystrom
 Environment=MYSTROM_CONFIG=/etc/mystrom-server/config.toml
+# Installs before 0.2 created the database world-readable; the service owns
+# these files and tightens them on every start, so an update fixes old files too.
+ExecStartPre=/bin/chmod -R o-rwx /var/lib/mystrom-server
 ExecStart=/opt/mystrom-server/venv/bin/mystrom-server serve
 Restart=on-failure
 RestartSec=5

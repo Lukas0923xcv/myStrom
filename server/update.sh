@@ -6,6 +6,17 @@
 #   sudo ./server/update.sh --from /path/to/checkout          # copy from a local checkout instead
 set -euo pipefail
 
+# This script lives inside the checkout it updates. Bash reads scripts while
+# running them, so replacing the file mid-run can execute garbage. Run from a
+# private copy instead.
+if [ -z "${MYSTROM_UPDATE_COPY:-}" ]; then
+    SELF_DIR=$(cd "$(dirname "$0")" && pwd)
+    TMP=$(mktemp -d)
+    cp "$SELF_DIR/update.sh" "$SELF_DIR/lib.sh" "$TMP/"
+    MYSTROM_UPDATE_COPY="$TMP" exec bash "$TMP/update.sh" "$@"
+fi
+trap 'rm -rf "$MYSTROM_UPDATE_COPY"' EXIT
+
 HERE=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=lib.sh
 . "$HERE/lib.sh"
