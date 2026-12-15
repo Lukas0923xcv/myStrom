@@ -12,13 +12,15 @@ Android-App ──HTTPS──> Cloudflare Tunnel ──HTTP──> myStrom-Serve
 
 - Stecker per automatischer Suche (UDP 7979) oder per IP-Adresse hinzufügen, umbenennen, Symbol und Kategorie setzen, optionales Stecker-Token
 - Ein, Aus, Umschalten; Live-Leistung in der App ohne Polling (Server-Sent Events)
+- Verbrauch heute pro Gerät und für den ganzen Haushalt, mit Kosten in Franken, wenn in der App ein Strompreis eingetragen ist
 - Alle 30 Sekunden Messwerte speichern: Leistung, Zustand, Temperatur, Energie. Der kWh-Zähler läuft über Neustarts der Stecker hinweg weiter.
 - Verlauf pro Tag, Woche, Monat und Jahr, Verbrauch heute/Woche/Monat/Jahr
 - Gruppen (mehrere Stecker gemeinsam schalten) und Szenen (jeder Stecker in einen festen Zustand)
-- Zeitpläne nach Uhrzeit und Wochentagen, Timer («Ausschalten in 30 Minuten») und automatisches Ausschalten nach einer festen Zeit
-- Regeln mit Benachrichtigung über ntfy: Gerät fertig (z. B. Waschmaschine), Leistung zu hoch, Temperatur zu hoch, Gerät offline
+- Zeitpläne nach Uhrzeit oder nach Sonnenaufgang/Sonnenuntergang (mit Verschiebung, z. B. «30 Minuten vor Sonnenuntergang»), Timer («Ausschalten in 30 Minuten») und automatisches Ausschalten nach einer festen Zeit
+- Regeln mit Benachrichtigung über ntfy: Gerät fertig (z. B. Waschmaschine), Leistung zu hoch, Temperatur zu hoch, Gerät im Standby (z. B. Fernseher ausschalten), Gerät offline und wieder online
 - Ereignisprotokoll mit Quelle (App, Zeitplan, Timer, Regel, Taste am Gerät)
-- Zwei Widgets für den Startbildschirm
+- Zwei Widgets für den Startbildschirm und eine Kachel für die Schnelleinstellungen
+- Verlauf als CSV exportieren, Reihenfolge der Geräte frei wählbar
 
 Aufbewahrung: Rohdaten 30 Tage, 5-Minuten-Werte 1 Jahr, Stundenwerte unbegrenzt. Alle Zeiten in Europe/Zurich, Sommer- und Winterzeit werden berücksichtigt.
 
@@ -145,12 +147,28 @@ App-Tests (JVM, ohne Emulator):
 cd app && ./gradlew testDebugUnitTest
 ```
 
+Die Oberflächentests in `AppFlowTest` starten dabei den echten Server und Fake-Stecker als Prozesse, wenn `MYSTROM_PYTHON` (ein Python mit installiertem Server) und `MYSTROM_SERVER_DIR` (der Ordner `server`) gesetzt sind; Bildschirmfotos landen in `app/app/build/outputs/roborazzi/`.
+
 Mit laufendem Server und Fake-Stecker prüft `ServerContractTest` die ganze Kette von der App bis zum Server. Dafür `MYSTROM_IT_URL`, `MYSTROM_IT_KEY` und `MYSTROM_IT_PLUG` (z. B. `127.0.0.1:8081`) setzen.
+
+## Versionen von Server und App
+
+Server und App müssen nicht gleichzeitig aktualisiert werden. Die App fragt beim Server nach, welche Funktionen er kennt (`features` in `/api/v1/system`), und zeigt nur diese an. Eine ältere App ignoriert neue Felder des Servers.
+
+| Server | Neu |
+|---|---|
+| 0.1.0 | Erste Version |
+| 0.2.0 | Sonnenaufgang/-untergang in Zeitplänen, Regel «Standby-Aus», Meldung «wieder online», Verbrauch aller Geräte in einer Anfrage, strengere Sicherheit (siehe `git log`) |
+
+| App | Neu |
+|---|---|
+| 1.0.1 | Listen laden beim Zurückkehren neu, beendete Timer lassen sich entfernen |
+| 1.1.0 | Kosten, Verbrauch heute, CSV-Export, Schnelleinstellungs-Kachel, Reihenfolge; Funktionen von Server 0.2, falls vorhanden; http:// nur im Heimnetz |
 
 ## Stand und bekannte Grenzen
 
 - Server und Installationsskripte sind getestet (91 Tests; `install.sh`, `update.sh` und `uninstall.sh` in Debian-12- und -13-Containern mit systemd). Mit einem echten myStrom-Stecker wurde noch nicht getestet; die Geräte-API wurde gegen die offizielle Dokumentation unter api.mystrom.ch geprüft.
-- Die App wurde gebaut und mit JVM-Tests sowie einem Vertragstest gegen den echten Server geprüft, aber noch nicht auf einem Gerät oder Emulator ausgeführt.
+- Die App läuft im Alltag (Version 1.0.1 auf einem Pixel). Zusätzlich prüfen Oberflächentests mit Robolectric die wichtigsten Abläufe gegen den echten Server, gegen Server 0.1 und 0.2.
 - Die automatische Suche funktioniert nur, wenn Server und Stecker im gleichen Netzsegment sind.
 - Die App verwendet Kotlin 2.4.21, weil Hilt 2.61 Kotlin 2.5 noch nicht unterstützt.
 - Platzhalter: Die Subdomain `mystrom.server-lukas.com` in den Anleitungen durch die echte ersetzen.

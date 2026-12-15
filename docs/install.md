@@ -71,6 +71,7 @@ Alle Einstellungen mit Erklärungen stehen in [`server/config.example.toml`](../
 | `[server]` | `port` | 8080 | Port, auf dem der Server auf allen Schnittstellen lauscht |
 | `[server]` | `trusted_proxies` | `127.0.0.1`, `::1` | Adressen, von denen `CF-Connecting-IP` akzeptiert wird, siehe [cloudflare-tunnel.md](cloudflare-tunnel.md) |
 | `[polling]` | `interval_seconds` | 30 | Abfrageintervall pro Stecker |
+| `[location]` | `latitude`, `longitude` | Zürich | Standort für Zeitpläne nach Sonnenaufgang/-untergang (ab 0.2) |
 | `[polling]` | `offline_after_failures` | 3 | Fehlversuche bis «offline» |
 | `[ntfy]` | `url`, `topic`, `token` | leer | Benachrichtigungen, siehe [ntfy.md](ntfy.md) |
 
@@ -114,7 +115,7 @@ Den ausgegebenen `api_key_sha256` in `/etc/mystrom-server/config.toml` eintragen
 /opt/mystrom-server/src/server/update.sh
 ```
 
-Das Skript holt die neue Version per `git pull`, aktualisiert das venv, stoppt den Dienst, sichert die Datenbank, führt die Datenbank-Migrationen aus und startet den Dienst wieder. Ist das Repository privat und der Container hat keinen Zugriff, kopiert `--from` den Stand aus einem anderen Checkout:
+Das Skript holt die neue Version per `git pull`, aktualisiert das venv, stoppt den Dienst, sichert die Datenbank, führt die Datenbank-Migrationen aus und startet den Dienst wieder. Getestet für den Schritt von 0.1 auf 0.2: Geräte, Regeln, Zeitpläne und Verlauf bleiben erhalten. Die Abschnitte `[location]` muss man nicht ergänzen; ohne sie gilt Zürich. Ist das Repository privat und der Container hat keinen Zugriff, kopiert `--from` den Stand aus einem anderen Checkout:
 
 ```bash
 /opt/mystrom-server/src/server/update.sh --from /root/myStrom

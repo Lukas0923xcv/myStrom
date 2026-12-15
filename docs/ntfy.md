@@ -59,6 +59,8 @@ Antwortet der Server mit `ntfy_not_configured`, fehlt `url` oder `topic`. Bei `n
 | Schwellwert | «Heizlüfter: hohe Leistung» | «Über 1500 W seit 30 Minuten (aktuell 1820 W).» |
 | Temperatur | «Boiler: Temperatur zu hoch» | «68 °C gemessen, Grenzwert 60 °C.» |
 | Offline | «Kühlschrank: offline» | «Seit 10 Minuten nicht erreichbar.» |
+| Wieder online (ab 0.2, wenn in der Regel eingeschaltet) | «Kühlschrank: wieder online» | «Nach 25 Minuten wieder erreichbar.» |
+| Standby-Aus (ab 0.2) | «Fernseher: Standby» | «Seit 15 Minuten unter 5 W. Das Gerät wurde ausgeschaltet.» |
 
 Statt des Gerätenamens steht der Regelname im Titel, wenn die Regel einen hat. Schaltet eine Regel das Gerät aus, steht zusätzlich «Das Gerät wurde ausgeschaltet.» im Text.
 
