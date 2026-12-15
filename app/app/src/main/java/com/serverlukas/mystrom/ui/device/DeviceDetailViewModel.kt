@@ -16,6 +16,7 @@ import com.serverlukas.mystrom.data.AppError
 import com.serverlukas.mystrom.data.HistoryRange
 import com.serverlukas.mystrom.data.LiveUpdates
 import com.serverlukas.mystrom.data.MyStromRepository
+import com.serverlukas.mystrom.data.SettingsRepository
 import com.serverlukas.mystrom.data.SwitchAction
 import com.serverlukas.mystrom.data.chartResolution
 import com.serverlukas.mystrom.data.isTimerAlreadyFinished
@@ -62,6 +63,7 @@ data class DetailState(
     val rules: List<RuleOut> = emptyList(),
     val switching: Boolean = false,
     val refreshing: Boolean = false,
+    val priceRp: Double? = null,
 )
 
 @HiltViewModel
@@ -69,6 +71,7 @@ class DeviceDetailViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val repository: MyStromRepository,
     private val live: LiveUpdates,
+    settings: SettingsRepository,
 ) : ViewModel() {
     val deviceId: Int = savedState.toRoute<DeviceRoute>().id
 
@@ -77,8 +80,8 @@ class DeviceDetailViewModel @Inject constructor(
     val messages: SharedFlow<UiMessage> = _messages
     private var historyJob: Job? = null
 
-    val state: StateFlow<DetailState> = combine(local, repository.devices) { l, devices ->
-        l.copy(device = devices?.firstOrNull { it.id == deviceId } ?: l.device)
+    val state: StateFlow<DetailState> = combine(local, repository.devices, settings.pricePerKwhRp) { l, devices, price ->
+        l.copy(device = devices?.firstOrNull { it.id == deviceId } ?: l.device, priceRp = price)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState())
 
     init {

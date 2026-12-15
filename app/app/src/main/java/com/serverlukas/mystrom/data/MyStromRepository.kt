@@ -22,6 +22,9 @@ import com.serverlukas.mystrom.api.models.SchedulePatch
 import com.serverlukas.mystrom.api.models.SystemOut
 import com.serverlukas.mystrom.api.models.TimerIn
 import com.serverlukas.mystrom.api.models.TimerOut
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,9 +51,14 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     private val _scenes = MutableStateFlow<List<SceneOut>?>(null)
     val scenes: StateFlow<List<SceneOut>?> = _scenes.asStateFlow()
 
+    private val _totals = MutableStateFlow<Map<Int, EnergyTotalsOut>>(emptyMap())
+    /** kWh today/week/month/year per device, filled by the overview and device screens. */
+    val totals: StateFlow<Map<Int, EnergyTotalsOut>> = _totals.asStateFlow()
+
     private suspend fun api() = provider.apis()
 
     fun clearCache() {
+        _totals.value = emptyMap()
         _devices.value = null
         _groups.value = null
         _scenes.value = null
@@ -103,7 +111,14 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     suspend fun history(id: Int, range: HistoryRange, date: LocalDate, resolution: HistoryResolution): HistoryOut =
         apiCall { api().devices.getDeviceHistory(id, range.api, date, resolution.api) }
 
-    suspend fun totals(id: Int): EnergyTotalsOut = apiCall { api().devices.getDeviceTotals(id) }
+    suspend fun totals(id: Int): EnergyTotalsOut =
+        apiCall { api().devices.getDeviceTotals(id) }.also { t -> _totals.update { it + (id to t) } }
+
+    /** One request per device; fine for a household's handful of plugs. Failures are skipped. */
+    suspend fun refreshTotals(ids: List<Int>) = coroutineScope {
+        ids.map { id -> async { runCatching { totals(id) } } }.awaitAll()
+        _totals.update { current -> current.filterKeys { it in ids } }
+    }
 
     // -- groups and scenes ----------------------------------------------------
 

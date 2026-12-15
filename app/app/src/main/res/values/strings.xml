@@ -25,6 +25,8 @@
     <string name="fmt_minutes">%1$d Min.</string>
     <string name="fmt_hours">%1$d Std.</string>
     <string name="fmt_date_time">%1$s, %2$s</string>
+    <string name="fmt_chf">CHF %1$s</string>
+    <string name="today_short">heute %1$s</string>
     <string name="today">Heute</string>
     <string name="yesterday">Gestern</string>
     <string name="tomorrow">Morgen</string>
@@ -72,7 +74,12 @@
     <string name="overview_empty">Noch keine Geräte</string>
     <string name="overview_empty_hint">Füge deinen ersten myStrom-Stecker hinzu.</string>
     <string name="overview_add_device">Gerät hinzufügen</string>
+    <string name="overview_reorder">Reihenfolge ändern</string>
+    <string name="reorder_title">Reihenfolge</string>
+    <string name="cd_move_up">%1$s nach oben</string>
+    <string name="cd_move_down">%1$s nach unten</string>
     <string name="overview_total_power">Zusammen %1$s</string>
+    <string name="overview_total_today">Zusammen %1$s · heute %2$s</string>
     <string name="badge_offline">Offline</string>
     <string name="live_disconnected">Keine Live-Verbindung zum Server. Werte sind evtl. nicht aktuell.</string>
     <string name="group_switched">%1$s: %2$d von %3$d Geräten geschaltet</string>
@@ -105,6 +112,9 @@
     <string name="history_avg">Ø %1$s</string>
     <string name="history_max">Max. %1$s</string>
     <string name="history_empty">Keine Daten für diesen Zeitraum</string>
+    <string name="export_csv">Verlauf als CSV teilen</string>
+    <string name="export_csv_header">Zeit;Leistung Durchschnitt (W);Leistung Minimum (W);Leistung Maximum (W);Energie (Wh);Temperatur (°C);Eingeschaltet (s)</string>
+    <string name="export_chooser">Verlauf teilen</string>
     <string name="week_label">KW %1$d, %2$s – %3$s</string>
     <string name="cd_previous_period">Vorheriger Zeitraum</string>
     <string name="cd_next_period">Nächster Zeitraum</string>
@@ -325,6 +335,15 @@
     <string name="settings_logout">Verbindung entfernen</string>
     <string name="settings_logout_confirm">Server-Adresse und API-Schlüssel von diesem Handy löschen? Auf dem Server ändert sich nichts.</string>
     <string name="settings_app_version">App-Version %1$s</string>
+    <string name="settings_tile_title">Schnelleinstellung</string>
+    <string name="settings_tile_label">Gerät für die Kachel</string>
+    <string name="settings_tile_none">Keines</string>
+    <string name="settings_tile_help">Statusleiste zweimal herunterziehen, auf den Stift tippen und die Kachel «myStrom» hinzufügen. Ein Tippen schaltet das gewählte Gerät, auf dem gesperrten Handy erst nach dem Entsperren.</string>
+    <string name="tile_label">myStrom</string>
+    <string name="tile_not_set">Gerät in der App wählen</string>
+    <string name="settings_price_title">Strompreis</string>
+    <string name="settings_price_label">Rappen pro kWh</string>
+    <string name="settings_price_help">Für die Kostenanzeige, gespeichert nur auf diesem Handy. Am besten der mittlere Preis von der Stromrechnung inklusive Netz und Abgaben, z. B. 29.5. Leer lassen, um keine Kosten anzuzeigen.</string>
 
     <!-- Widgets -->
     <string name="widget_small_name">Stecker</string>

@@ -2,7 +2,11 @@ package com.serverlukas.mystrom.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.content.Context
 import com.serverlukas.mystrom.R
+import com.serverlukas.mystrom.api.models.DeviceOut
+import com.serverlukas.mystrom.tile.PlugTileService
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.serverlukas.mystrom.api.models.SystemOut
 import com.serverlukas.mystrom.data.AppError
 import com.serverlukas.mystrom.data.LiveUpdates
@@ -12,7 +16,10 @@ import com.serverlukas.mystrom.data.SettingsRepository
 import com.serverlukas.mystrom.data.toAppError
 import com.serverlukas.mystrom.ui.overview.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.serverlukas.mystrom.ui.common.toDecimal
+import com.serverlukas.mystrom.ui.common.toInput
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +28,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsState(
+    val devices: List<DeviceOut> = emptyList(),
+    val tileDeviceId: Int? = null,
+    val price: String = "",
     val url: String = "",
     val key: String = "",
     val system: SystemOut? = null,
@@ -34,6 +44,7 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val repository: MyStromRepository,
     private val live: LiveUpdates,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state
@@ -43,6 +54,10 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             settings.current()?.let { c -> _state.update { it.copy(url = c.baseUrl.removeSuffix("/")) } }
+            settings.pricePerKwhRp.first()?.let { p -> _state.update { it.copy(price = p.toInput()) } }
+            val tile = settings.tileDeviceId.first()
+            val devices = runCatching { repository.devices.value ?: repository.refreshDevices() }.getOrDefault(emptyList())
+            _state.update { it.copy(devices = devices, tileDeviceId = tile) }
             loadSystem()
         }
     }
@@ -54,6 +69,20 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setUrl(v: String) = _state.update { it.copy(url = v) }
+
+    fun setTileDevice(id: Int?) {
+        _state.update { it.copy(tileDeviceId = id) }
+        viewModelScope.launch {
+            settings.setTileDevice(id)
+            PlugTileService.refresh(context)
+        }
+    }
+
+    /** Saved as typed; an empty or unreadable value hides costs. */
+    fun setPrice(v: String) {
+        _state.update { it.copy(price = v) }
+        viewModelScope.launch { settings.setPrice(v.toDecimal()?.takeIf { it > 0 }) }
+    }
     fun setKey(v: String) = _state.update { it.copy(key = v.trim()) }
 
     /** An empty key field keeps the stored key, so the URL can change without retyping it. */

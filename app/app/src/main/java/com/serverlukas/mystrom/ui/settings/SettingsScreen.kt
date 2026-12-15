@@ -41,6 +41,9 @@ import com.serverlukas.mystrom.R
 import com.serverlukas.mystrom.ui.common.CollectMessages
 import com.serverlukas.mystrom.ui.common.ConfirmDialog
 import com.serverlukas.mystrom.ui.common.Fmt
+import com.serverlukas.mystrom.ui.common.HelpText
+import com.serverlukas.mystrom.ui.common.NumberField
+import com.serverlukas.mystrom.ui.common.SelectField
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.message
 import com.serverlukas.mystrom.ui.setup.ServerFields
@@ -81,6 +84,21 @@ fun SettingsScreen(onBack: () -> Unit, onLoggedOut: () -> Unit, vm: SettingsView
                     )
                 }
                 s.systemError?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
+            }
+            SectionTitle(stringResource(R.string.settings_tile_title))
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                SelectField(
+                    stringResource(R.string.settings_tile_label),
+                    listOf<Pair<Int?, String>>(null to stringResource(R.string.settings_tile_none)) + s.devices.map { it.id to it.name },
+                    s.tileDeviceId,
+                    vm::setTileDevice,
+                )
+                HelpText(stringResource(R.string.settings_tile_help))
+            }
+            SectionTitle(stringResource(R.string.settings_price_title))
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                NumberField(s.price, vm::setPrice, stringResource(R.string.settings_price_label))
+                HelpText(stringResource(R.string.settings_price_help))
             }
             SectionTitle(stringResource(R.string.settings_ntfy_title))
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

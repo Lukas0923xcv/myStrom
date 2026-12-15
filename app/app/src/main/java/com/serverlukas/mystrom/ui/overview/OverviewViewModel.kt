@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.serverlukas.mystrom.R
 import com.serverlukas.mystrom.api.models.DeviceOut
+import com.serverlukas.mystrom.api.models.EnergyTotalsOut
 import com.serverlukas.mystrom.api.models.GroupOut
 import com.serverlukas.mystrom.api.models.SceneOut
 import com.serverlukas.mystrom.data.AppError
 import com.serverlukas.mystrom.data.LiveStatus
 import com.serverlukas.mystrom.data.LiveUpdates
 import com.serverlukas.mystrom.data.MyStromRepository
+import com.serverlukas.mystrom.data.SettingsRepository
 import com.serverlukas.mystrom.data.SwitchAction
 import com.serverlukas.mystrom.data.toAppError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,28 +42,35 @@ data class OverviewState(
     val loadError: AppError? = null,
     val busyDevices: Set<Int> = emptySet(),
     val liveOk: Boolean = true,
+    val totals: Map<Int, EnergyTotalsOut> = emptyMap(),
+    val priceRp: Double? = null,
 )
 
 @HiltViewModel
 class OverviewViewModel @Inject constructor(
     private val repository: MyStromRepository,
     private val live: LiveUpdates,
+    settings: SettingsRepository,
 ) : ViewModel() {
     private val local = MutableStateFlow(OverviewState())
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 4)
     val messages: SharedFlow<UiMessage> = _messages
 
+    private val extras = combine(repository.totals, settings.pricePerKwhRp) { t, p -> t to p }
+
     val state: StateFlow<OverviewState> = combine(
-        local, repository.devices, repository.groups, repository.scenes, live.status,
-    ) { l, devices, groups, scenes, status ->
-        l.copy(
-            devices = devices,
-            groups = groups.orEmpty(),
-            scenes = scenes.orEmpty(),
-            // CONNECTING right after start is normal; only a failed attempt is worth a banner.
-            liveOk = status != LiveStatus.DISCONNECTED,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewState())
+        combine(local, repository.devices, repository.groups, repository.scenes, live.status) { l, devices, groups, scenes, status ->
+            l.copy(
+                devices = devices,
+                groups = groups.orEmpty(),
+                scenes = scenes.orEmpty(),
+                // CONNECTING right after start is normal; only a failed attempt is worth a banner.
+                liveOk = status != LiveStatus.DISCONNECTED,
+            )
+        },
+        extras,
+    ) { s, (totals, price) -> s.copy(totals = totals, priceRp = price) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewState())
 
     /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
     fun refresh(userInitiated: Boolean = false) {
@@ -74,6 +83,7 @@ class OverviewViewModel @Inject constructor(
             groups.await()
             scenes.await()
             local.update { it.copy(refreshing = false, loadError = error) }
+            devices.await().getOrNull()?.let { list -> repository.refreshTotals(list.map { it.id }) }
             if (live.status.value == LiveStatus.DISCONNECTED) live.restart()
         }
     }

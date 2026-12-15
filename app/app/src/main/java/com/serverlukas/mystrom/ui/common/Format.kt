@@ -47,6 +47,9 @@ object Fmt {
     fun wh(res: Resources, wh: Double): String =
         if (wh >= 1000) kwh(res, wh / 1000) else res.getString(R.string.fmt_wh, number(wh, 0))
 
+    /** Francs with Rappen, e.g. "CHF 1.25". */
+    fun chf(res: Resources, francs: Double): String = res.getString(R.string.fmt_chf, number(francs, 2))
+
     fun celsius(res: Resources, c: Double?): String =
         if (c == null) "–" else res.getString(R.string.fmt_celsius, number(c, 1))
 
@@ -71,6 +74,11 @@ fun watts(w: Double?): String = Fmt.watts(LocalResources.current, w)
 
 @Composable
 fun kwh(v: Double): String = Fmt.kwh(LocalResources.current, v)
+
+/** Cost of [kwh] at [priceRp] Rappen per kWh, or null when no price is set. */
+@Composable
+fun cost(kwh: Double, priceRp: Double?): String? =
+    priceRp?.let { Fmt.chf(LocalResources.current, kwh * it / 100.0) }
 
 @Composable
 fun celsius(c: Double?): String = Fmt.celsius(LocalResources.current, c)

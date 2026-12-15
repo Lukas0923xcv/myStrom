@@ -35,6 +35,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -63,6 +64,8 @@ import com.serverlukas.mystrom.ui.common.OnResume
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.message
 import com.serverlukas.mystrom.ui.common.watts
+import com.serverlukas.mystrom.ui.common.cost
+import com.serverlukas.mystrom.ui.common.kwh
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +73,7 @@ fun OverviewScreen(
     onDevice: (Int) -> Unit,
     onAddDevice: () -> Unit,
     onSettings: () -> Unit,
+    onReorder: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
     vm: OverviewViewModel = hiltViewModel(),
 ) {
@@ -112,7 +116,7 @@ fun OverviewScreen(
             when {
                 devices == null && s.loadError != null -> ErrorState(s.loadError!!, vm::refresh)
                 devices == null -> LoadingBox()
-                else -> DeviceList(s, devices, onDevice, onAddDevice, vm)
+                else -> DeviceList(s, devices, onDevice, onAddDevice, onReorder, vm)
             }
         }
     }
@@ -124,6 +128,7 @@ private fun DeviceList(
     devices: List<DeviceOut>,
     onDevice: (Int) -> Unit,
     onAddDevice: () -> Unit,
+    onReorder: () -> Unit,
     vm: OverviewViewModel,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -135,11 +140,18 @@ private fun DeviceList(
         }
         item {
             val total = devices.mapNotNull { it.state.powerW }.sum()
+            val todayTotal = devices.mapNotNull { s.totals[it.id]?.todayKwh }.takeIf { it.isNotEmpty() }?.sum()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle(stringResource(R.string.overview_devices), Modifier.weight(1f))
                 if (devices.isNotEmpty()) {
+                    val text = if (todayTotal == null) {
+                        stringResource(R.string.overview_total_power, watts(total))
+                    } else {
+                        val today = listOfNotNull(kwh(todayTotal), cost(todayTotal, s.priceRp)).joinToString(" · ")
+                        stringResource(R.string.overview_total_today, watts(total), today)
+                    }
                     Text(
-                        stringResource(R.string.overview_total_power, watts(total)),
+                        text,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(end = 16.dp, top = 12.dp),
                     )
@@ -162,10 +174,18 @@ private fun DeviceList(
         items(devices, key = { it.id }) { device ->
             DeviceCard(
                 device = device,
+                todayKwh = s.totals[device.id]?.todayKwh,
                 busy = device.id in s.busyDevices,
                 onClick = { onDevice(device.id) },
                 onToggle = { vm.toggle(device) },
             )
+        }
+        if (devices.size > 1) {
+            item {
+                TextButton(onClick = onReorder, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.overview_reorder))
+                }
+            }
         }
     }
 }
@@ -204,7 +224,7 @@ private fun QuickActions(
 }
 
 @Composable
-fun DeviceCard(device: DeviceOut, busy: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
+fun DeviceCard(device: DeviceOut, todayKwh: Double?, busy: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
     val online = device.state.online != false
     val switchLabel = stringResource(R.string.cd_device_switch, device.name)
     ElevatedCard(
@@ -234,7 +254,11 @@ fun DeviceCard(device: DeviceOut, busy: Boolean, onClick: () -> Unit, onToggle: 
                         }
                     }
                 }
-                val sub = listOfNotNull(device.category, if (online) watts(device.state.powerW) else null)
+                val sub = listOfNotNull(
+                    device.category,
+                    if (online) watts(device.state.powerW) else null,
+                    todayKwh?.let { stringResource(R.string.today_short, kwh(it)) },
+                )
                 if (sub.isNotEmpty()) {
                     Text(
                         sub.joinToString(" · "),

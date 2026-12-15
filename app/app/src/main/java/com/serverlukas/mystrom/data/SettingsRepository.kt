@@ -2,7 +2,9 @@ package com.serverlukas.mystrom.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -37,6 +39,20 @@ class SettingsRepository @Inject constructor(
         }
     }
 
+    /** Electricity price in Rappen per kWh, only on this phone; null hides costs. */
+    val pricePerKwhRp: Flow<Double?> = store.data.map { it[PRICE] }.distinctUntilChanged()
+
+    suspend fun setPrice(rp: Double?) {
+        store.edit { if (rp == null) it.remove(PRICE) else it[PRICE] = rp }
+    }
+
+    /** Device switched by the Quick Settings tile. */
+    val tileDeviceId: Flow<Int?> = store.data.map { it[TILE_DEVICE] }.distinctUntilChanged()
+
+    suspend fun setTileDevice(id: Int?) {
+        store.edit { if (id == null) it.remove(TILE_DEVICE) else it[TILE_DEVICE] = id }
+    }
+
     suspend fun clear() {
         store.edit { it.clear() }
     }
@@ -44,6 +60,8 @@ class SettingsRepository @Inject constructor(
     companion object {
         private val URL = stringPreferencesKey("server_url")
         private val KEY = stringPreferencesKey("api_key_encrypted")
+        private val PRICE = doublePreferencesKey("price_rp_per_kwh")
+        private val TILE_DEVICE = intPreferencesKey("tile_device_id")
 
         /**
          * Plain http is only acceptable inside the home network: everywhere

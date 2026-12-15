@@ -13,6 +13,7 @@ import com.serverlukas.mystrom.ui.device.AddDeviceScreen
 import com.serverlukas.mystrom.ui.device.DetailLinks
 import com.serverlukas.mystrom.ui.device.DeviceDetailScreen
 import com.serverlukas.mystrom.ui.device.EditDeviceScreen
+import com.serverlukas.mystrom.ui.device.ReorderScreen
 import com.serverlukas.mystrom.ui.groups.GroupEditScreen
 import com.serverlukas.mystrom.ui.groups.SceneEditScreen
 import com.serverlukas.mystrom.ui.rules.RuleEditScreen
@@ -36,6 +37,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), main: MainViewM
                     HomeActions(
                         onDevice = { nav.navigate(DeviceRoute(it)) },
                         onAddDevice = { nav.navigate(AddDeviceRoute) },
+                        onReorder = { nav.navigate(ReorderRoute) },
                         onSettings = { nav.navigate(SettingsRoute) },
                         onEditGroup = { nav.navigate(GroupEditRoute(it)) },
                         onEditScene = { nav.navigate(SceneEditRoute(it)) },
@@ -64,6 +66,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), main: MainViewM
                     onAdded = { id -> nav.navigate(DeviceRoute(id)) { popUpTo(HomeRoute) } },
                 )
             }
+            composable<ReorderRoute> { ReorderScreen(onBack = { nav.popBackStack() }) }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { nav.popBackStack() },

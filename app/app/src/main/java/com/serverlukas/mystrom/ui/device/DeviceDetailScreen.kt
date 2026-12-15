@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -54,6 +56,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.serverlukas.mystrom.R
 import com.serverlukas.mystrom.api.models.DeviceOut
+import com.serverlukas.mystrom.api.models.HistoryOut
 import com.serverlukas.mystrom.api.models.TimerOut
 import com.serverlukas.mystrom.data.HistoryRange
 import com.serverlukas.mystrom.ui.common.DeviceIcon
@@ -69,6 +72,7 @@ import com.serverlukas.mystrom.ui.common.ruleTypeLabel
 import com.serverlukas.mystrom.ui.common.scheduleSummary
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.celsius
+import com.serverlukas.mystrom.ui.common.cost
 import com.serverlukas.mystrom.ui.common.dateTime
 import com.serverlukas.mystrom.ui.common.kwh
 import com.serverlukas.mystrom.ui.common.message
@@ -145,7 +149,10 @@ private fun DetailContent(s: DetailState, device: DeviceOut, vm: DeviceDetailVie
             SectionTitle(stringResource(R.string.detail_live))
             LiveChart(s.live)
         }
-        item { HistorySection(s.history, vm::setRange, vm::shiftPeriod) }
+        item {
+            val ctx = LocalContext.current
+            HistorySection(s.history, s.priceRp, vm::setRange, vm::shiftPeriod) { data -> shareHistoryCsv(ctx, device.name, data) }
+        }
         item { SectionTitle(stringResource(R.string.detail_timers)) }
         if (s.timers.isEmpty()) item { EmptyHint(stringResource(R.string.timer_none)) }
         items(s.timers, key = { "t${it.id}" }) { TimerRow(it, vm::cancelTimer) }
@@ -208,8 +215,8 @@ private fun StatusCard(s: DetailState, device: DeviceOut, onToggle: () -> Unit) 
             }
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Metric(stringResource(R.string.detail_temperature), celsius(device.state.temperatureC))
-                Metric(stringResource(R.string.detail_today), s.totals?.let { kwh(it.todayKwh) } ?: "–")
-                Metric(stringResource(R.string.detail_month), s.totals?.let { kwh(it.monthKwh) } ?: "–")
+                Metric(stringResource(R.string.detail_today), s.totals?.let { kwh(it.todayKwh) } ?: "–", s.totals?.let { cost(it.todayKwh, s.priceRp) })
+                Metric(stringResource(R.string.detail_month), s.totals?.let { kwh(it.monthKwh) } ?: "–", s.totals?.let { cost(it.monthKwh, s.priceRp) })
             }
             Text(
                 stringResource(R.string.detail_info, device.typeName ?: "?", device.firmware ?: "?", device.host),
@@ -221,10 +228,11 @@ private fun StatusCard(s: DetailState, device: DeviceOut, onToggle: () -> Unit) 
 }
 
 @Composable
-private fun Metric(label: String, value: String) {
+private fun Metric(label: String, value: String, sub: String? = null) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Text(value, style = MaterialTheme.typography.titleMedium)
+        sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -248,7 +256,13 @@ private fun LiveChart(points: List<LivePoint>) {
 }
 
 @Composable
-private fun HistorySection(h: HistoryUi, onRange: (HistoryRange) -> Unit, onShift: (Boolean) -> Unit) {
+private fun HistorySection(
+    h: HistoryUi,
+    priceRp: Double?,
+    onRange: (HistoryRange) -> Unit,
+    onShift: (Boolean) -> Unit,
+    onExport: (HistoryOut) -> Unit,
+) {
     SectionTitle(stringResource(R.string.detail_history))
     val ranges = HistoryRange.entries
     PrimaryTabRow(selectedTabIndex = ranges.indexOf(h.range)) {
@@ -275,6 +289,10 @@ private fun HistorySection(h: HistoryUi, onRange: (HistoryRange) -> Unit, onShif
         IconButton(onClick = { onShift(false) }) { Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.cd_previous_period)) }
         Text(periodLabel(h), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
         IconButton(onClick = { onShift(true) }) { Icon(Icons.Outlined.ChevronRight, stringResource(R.string.cd_next_period)) }
+        val exportable = h.data?.takeIf { it.points.isNotEmpty() }
+        IconButton(onClick = { exportable?.let(onExport) }, enabled = exportable != null) {
+            Icon(Icons.Outlined.Share, stringResource(R.string.export_csv))
+        }
     }
     val data = h.data
     when {
@@ -287,6 +305,7 @@ private fun HistorySection(h: HistoryUi, onRange: (HistoryRange) -> Unit, onShif
             Text(
                 listOfNotNull(
                     stringResource(R.string.history_total, kwh(t.energyKwh)),
+                    cost(t.energyKwh, priceRp),
                     t.powerAvgW?.let { stringResource(R.string.history_avg, watts(it)) },
                     t.powerMaxW?.let { stringResource(R.string.history_max, watts(it)) },
                 ).joinToString(" · "),

@@ -152,6 +152,28 @@ class AppFlowTest {
     }
 
     @Test
+    fun priceShowsCostsAndOrderCanBeChanged() {
+        val s = server!!
+        s.addPlug(0, "Aaa Lampe")
+        s.addPlug(1, "Bbb Boiler")
+        setup()
+        waitForText("heute", substring = true)
+        clickText("Einstellungen")
+        field("Rappen pro kWh").performTextInput("29.5")
+        shot("10-settings")
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        // Overview header: power, today's kWh and its cost.
+        waitForText("CHF", substring = true)
+        shot("11-overview-costs")
+        clickText("Reihenfolge ändern")
+        clickText("Bbb Boiler nach oben")
+        clickText("Speichern")
+        waitForText("Übersicht")
+        val devices = org.json.JSONArray(s.api("GET", "api/v1/devices"))
+        assertEquals("Bbb Boiler", devices.getJSONObject(0).getString("name"))
+    }
+
+    @Test
     fun ruleEditorAndEvents() {
         val s = server!!
         s.addPlug(0, "Waschmaschine")

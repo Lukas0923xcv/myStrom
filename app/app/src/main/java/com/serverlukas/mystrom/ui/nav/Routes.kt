@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable object HomeRoute
 @Serializable object SettingsRoute
 @Serializable object AddDeviceRoute
+@Serializable object ReorderRoute
 @Serializable data class DeviceRoute(val id: Int)
 @Serializable data class EditDeviceRoute(val id: Int)
 @Serializable data class GroupEditRoute(val id: Int = 0)
