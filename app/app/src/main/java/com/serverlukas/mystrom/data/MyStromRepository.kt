@@ -46,8 +46,16 @@ const val FEATURE_OFFLINE_RECOVERY = "offline_recovery"
  * state; SSE updates land here too.
  */
 @Singleton
-class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
-    private val _devices = MutableStateFlow<List<DeviceOut>?>(null)
+class MyStromRepository @Inject constructor(
+    private val provider: ApiProvider,
+    private val cache: DeviceCache,
+) {
+    /** Tests and tools without Android storage. */
+    constructor(provider: ApiProvider) : this(provider, DeviceCache.None)
+
+    // Start with the last known devices; the first successful refresh replaces them.
+    private val _devices = MutableStateFlow<List<DeviceOut>?>(cache.load())
+    @Volatile private var lastCacheWrite = 0L
     val devices: StateFlow<List<DeviceOut>?> = _devices.asStateFlow()
 
     private val _groups = MutableStateFlow<List<GroupOut>?>(null)
@@ -70,6 +78,7 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     private suspend fun api() = provider.apis()
 
     fun clearCache() {
+        cache.clear()
         _features.value = emptySet()
         _totals.value = emptyMap()
         _devices.value = null
@@ -80,7 +89,18 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     // -- devices --------------------------------------------------------------
 
     suspend fun refreshDevices(): List<DeviceOut> =
-        apiCall { api().devices.listDevices() }.also { _devices.value = it }
+        apiCall { api().devices.listDevices() }.also {
+            _devices.value = it
+            persist(it, force = true)
+        }
+
+    /** Live updates arrive every poll; writing them to storage once a minute is enough. */
+    private fun persist(devices: List<DeviceOut>, force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastCacheWrite < 60_000) return
+        lastCacheWrite = now
+        cache.save(devices)
+    }
 
     fun device(id: Int): DeviceOut? = _devices.value?.firstOrNull { it.id == id }
 
@@ -91,6 +111,7 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
             val merged = if (current.any { it.id == device.id }) replaced else current + device
             merged.sortedWith(compareBy<DeviceOut>({ it.sortOrder }, { it.name.lowercase() }, { it.id }))
         }
+        _devices.value?.let { persist(it) }
     }
 
     suspend fun getDevice(id: Int): DeviceOut = apiCall { api().devices.getDevice(id) }.also(::upsertDevice)
@@ -117,6 +138,7 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     suspend fun deleteDevice(id: Int) {
         apiCall { api().devices.deleteDevice(id) }
         _devices.update { list -> list?.filterNot { it.id == id } }
+        _devices.value?.let { persist(it, force = true) }
     }
 
     suspend fun discovered(): List<DiscoveredOut> = apiCall { api().system.listDiscovered() }

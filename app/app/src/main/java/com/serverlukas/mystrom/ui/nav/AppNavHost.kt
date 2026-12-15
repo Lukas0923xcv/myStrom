@@ -14,6 +14,7 @@ import com.serverlukas.mystrom.ui.device.DetailLinks
 import com.serverlukas.mystrom.ui.device.DeviceDetailScreen
 import com.serverlukas.mystrom.ui.device.EditDeviceScreen
 import com.serverlukas.mystrom.ui.device.ReorderScreen
+import com.serverlukas.mystrom.ui.overview.EnergyScreen
 import com.serverlukas.mystrom.ui.groups.GroupEditScreen
 import com.serverlukas.mystrom.ui.groups.SceneEditScreen
 import com.serverlukas.mystrom.ui.rules.RuleEditScreen
@@ -38,6 +39,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), main: MainViewM
                         onDevice = { nav.navigate(DeviceRoute(it)) },
                         onAddDevice = { nav.navigate(AddDeviceRoute) },
                         onReorder = { nav.navigate(ReorderRoute) },
+                        onEnergy = { nav.navigate(EnergyRoute) },
                         onSettings = { nav.navigate(SettingsRoute) },
                         onEditGroup = { nav.navigate(GroupEditRoute(it)) },
                         onEditScene = { nav.navigate(SceneEditRoute(it)) },
@@ -67,6 +69,7 @@ fun AppNavHost(nav: NavHostController = rememberNavController(), main: MainViewM
                 )
             }
             composable<ReorderRoute> { ReorderScreen(onBack = { nav.popBackStack() }) }
+            composable<EnergyRoute> { EnergyScreen(onBack = { nav.popBackStack() }, onDevice = { nav.navigate(DeviceRoute(it)) }) }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { nav.popBackStack() },

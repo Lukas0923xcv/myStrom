@@ -74,6 +74,7 @@ fun OverviewScreen(
     onAddDevice: () -> Unit,
     onSettings: () -> Unit,
     onReorder: () -> Unit,
+    onEnergy: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
     vm: OverviewViewModel = hiltViewModel(),
 ) {
@@ -116,7 +117,7 @@ fun OverviewScreen(
             when {
                 devices == null && s.loadError != null -> ErrorState(s.loadError!!, vm::refresh)
                 devices == null -> LoadingBox()
-                else -> DeviceList(s, devices, onDevice, onAddDevice, onReorder, vm)
+                else -> DeviceList(s, devices, onDevice, onAddDevice, onReorder, onEnergy, vm)
             }
         }
     }
@@ -129,6 +130,7 @@ private fun DeviceList(
     onDevice: (Int) -> Unit,
     onAddDevice: () -> Unit,
     onReorder: () -> Unit,
+    onEnergy: () -> Unit,
     vm: OverviewViewModel,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -150,10 +152,15 @@ private fun DeviceList(
                         val today = listOfNotNull(kwh(todayTotal), cost(todayTotal, s.priceRp)).joinToString(" · ")
                         stringResource(R.string.overview_total_today, watts(total), today)
                     }
+                    val openLabel = stringResource(R.string.cd_open_energy)
                     Text(
                         text,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(end = 16.dp, top = 12.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(end = 8.dp, top = 12.dp)
+                            .clickable(onClickLabel = openLabel, onClick = onEnergy)
+                            .padding(8.dp),
                     )
                 }
             }

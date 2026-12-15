@@ -39,6 +39,7 @@ class HomeActions(
     val onDevice: (Int) -> Unit,
     val onAddDevice: () -> Unit,
     val onReorder: () -> Unit,
+    val onEnergy: () -> Unit,
     val onSettings: () -> Unit,
     val onEditGroup: (Int) -> Unit,
     val onEditScene: (Int) -> Unit,
@@ -67,7 +68,7 @@ fun HomeScreen(actions: HomeActions) {
         // Each tab has its own Scaffold and top bar; only the bottom bar's space is passed down.
         val inner = PaddingValues(bottom = padding.calculateBottomPadding())
         when (Tab.entries[tab]) {
-            Tab.OVERVIEW -> OverviewScreen(actions.onDevice, actions.onAddDevice, actions.onSettings, actions.onReorder, inner)
+            Tab.OVERVIEW -> OverviewScreen(actions.onDevice, actions.onAddDevice, actions.onSettings, actions.onReorder, actions.onEnergy, inner)
             Tab.GROUPS -> GroupsScreen(actions.onEditGroup, actions.onEditScene, inner)
             Tab.SCHEDULES -> SchedulesScreen(actions.onEditSchedule, inner)
             Tab.RULES -> RulesScreen(actions.onEditRule, inner)

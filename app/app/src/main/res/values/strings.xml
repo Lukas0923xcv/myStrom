@@ -75,6 +75,15 @@
     <string name="overview_empty_hint">Füge deinen ersten myStrom-Stecker hinzu.</string>
     <string name="overview_add_device">Gerät hinzufügen</string>
     <string name="overview_reorder">Reihenfolge ändern</string>
+    <string name="energy_title">Verbrauch</string>
+    <string name="energy_today">Heute</string>
+    <string name="energy_week">Woche</string>
+    <string name="energy_month">Monat</string>
+    <string name="energy_year">Jahr</string>
+    <string name="energy_total">Total %1$s</string>
+    <string name="energy_share">%1$d %%</string>
+    <string name="energy_empty">Noch keine Messwerte.</string>
+    <string name="cd_open_energy">Verbrauch pro Gerät anzeigen</string>
     <string name="reorder_title">Reihenfolge</string>
     <string name="cd_move_up">%1$s nach oben</string>
     <string name="cd_move_down">%1$s nach unten</string>

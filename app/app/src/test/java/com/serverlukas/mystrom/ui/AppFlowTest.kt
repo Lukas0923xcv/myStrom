@@ -165,6 +165,10 @@ class AppFlowTest {
         // Overview header: power, today's kWh and its cost.
         waitForText("CHF", substring = true)
         shot("11-overview-costs")
+        compose.onNode(hasText("Zusammen", substring = true) and hasClickAction()).performClick()
+        waitForText("Total", substring = true)
+        shot("13-energy")
+        compose.activity.onBackPressedDispatcher.onBackPressed()
         clickText("Reihenfolge ändern")
         clickText("Bbb Boiler nach oben")
         clickText("Speichern")
