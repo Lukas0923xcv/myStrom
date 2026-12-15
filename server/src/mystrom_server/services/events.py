@@ -52,7 +52,9 @@ class EventLog:
             message=message,
             data=data or {},
         )
-        self.bus.publish("event", out.model_dump(mode="json"))
+        payload = out.model_dump(mode="json")
+        # Inside a transaction, announce the event only once it is stored.
+        self.db.after_commit(lambda: self.bus.publish("event", payload))
         return out
 
     def row_to_out(self, row: aiosqlite.Row) -> EventOut:

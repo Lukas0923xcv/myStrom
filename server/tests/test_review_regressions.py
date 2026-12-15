@@ -117,3 +117,18 @@ async def test_recovery_only_after_a_sent_offline_notice(harness, plug):
     await outage()  # second offline notice is held back by the cooldown
     titles = [m["body"]["title"] for m in harness.ntfy]
     assert titles == ["Server: offline", "Server: wieder online"]
+
+
+async def test_event_is_published_only_after_commit(harness):
+    with harness.ctx.bus.subscribe() as q:
+        try:
+            async with harness.ctx.db.transaction() as conn:
+                await harness.ctx.events.log("device_added", "app", "x", conn=conn)
+                assert q.empty()
+                raise RuntimeError("rollback")
+        except RuntimeError:
+            pass
+        assert q.empty()
+        async with harness.ctx.db.transaction() as conn:
+            await harness.ctx.events.log("device_added", "app", "y", conn=conn)
+        assert q.get_nowait().data["message"] == "y"
