@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        # Debian 12 ships 3.11, Debian 13 ships 3.13.
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        working-directory: server
+        run: pip install -e ".[dev]"
+      - name: Tests
+        working-directory: server
+        run: pytest -q
+      - name: OpenAPI spec is current
+        working-directory: server
+        run: python scripts/export_openapi.py --check
+      - name: Shell scripts
+        working-directory: server
+        run: shellcheck -x install.sh update.sh uninstall.sh lib.sh
+
+  app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Server for the UI tests
+        run: |
+          python -m venv /tmp/server-venv
+          /tmp/server-venv/bin/pip install ./server
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Build, unit and UI tests, lint
+        working-directory: app
+        env:
+          MYSTROM_PYTHON: /tmp/server-venv/bin/python
+          MYSTROM_SERVER_DIR: ${{ github.workspace }}/server
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+      - name: Screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-test-output
+          path: |
+            app/app/build/outputs/roborazzi/
+            app/app/build/reports/
+          if-no-files-found: ignore
