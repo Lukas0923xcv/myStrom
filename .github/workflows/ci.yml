@@ -71,3 +71,36 @@ jobs:
             app/app/build/outputs/roborazzi/
             app/app/build/reports/
           if-no-files-found: ignore
+
+  # The app must keep working with servers that are already installed.
+  app-against-server-0-1:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Server 0.1.0 (as first released)
+        run: |
+          git worktree add /tmp/server-0.1 4c13a11
+          python -m venv /tmp/server-0.1-venv
+          /tmp/server-0.1-venv/bin/pip install /tmp/server-0.1/server
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"
+      - name: UI tests against server 0.1.0
+        working-directory: app
+        env:
+          MYSTROM_PYTHON: /tmp/server-0.1-venv/bin/python
+          MYSTROM_SERVER_DIR: /tmp/server-0.1/server
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest --tests '*AppFlowTest*' \
+            || ./gradlew --no-daemon testDebugUnitTest --tests '*AppFlowTest*'
