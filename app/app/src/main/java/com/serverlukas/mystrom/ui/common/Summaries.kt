@@ -44,11 +44,20 @@ fun actionLabel(action: String): String = stringResource(
     },
 )
 
+/** "Sonnenuntergang +15 Min." or just "Sonnenuntergang". */
+@Composable
+fun sunLabel(trigger: String, offsetMinutes: Int): String {
+    val event = stringResource(if (trigger == "sunrise") R.string.trigger_sunrise else R.string.trigger_sunset)
+    return if (offsetMinutes == 0) event else stringResource(R.string.sun_with_offset, event, "%+d".format(offsetMinutes))
+}
+
 @Composable
 fun scheduleSummary(s: ScheduleOut, names: Names): String {
     val target = names.of(s.targetType.value, s.targetId) ?: stringResource(R.string.unknown_target)
     val title = s.name.takeIf { it.isNotBlank() }?.let { "$it · " } ?: ""
-    return title + stringResource(R.string.schedule_summary, weekdaysLabel(s.weekdays), s.time, target, actionLabel(s.action.value))
+    val trigger = s.trigger?.value ?: "time"
+    val whenText = if (trigger == "time") s.time else sunLabel(trigger, s.offsetMinutes ?: 0)
+    return title + stringResource(R.string.schedule_summary, weekdaysLabel(s.weekdays), whenText, target, actionLabel(s.action.value))
 }
 
 @Composable
@@ -57,6 +66,7 @@ fun ruleTypeLabel(type: String): String = stringResource(
         "finished" -> R.string.rule_type_finished
         "threshold" -> R.string.rule_type_threshold
         "temperature" -> R.string.rule_type_temperature
+        "standby" -> R.string.rule_type_standby
         else -> R.string.rule_type_offline
     },
 )
@@ -71,6 +81,7 @@ fun ruleSummary(r: RuleOut): String {
         RuleOut.Type.THRESHOLD -> stringResource(R.string.rule_summary_threshold, watts(r.powerAboveW), n(r.durationMinutes))
         RuleOut.Type.TEMPERATURE -> stringResource(R.string.rule_summary_temperature, celsius(r.temperatureAboveC))
         RuleOut.Type.OFFLINE -> stringResource(R.string.rule_summary_offline, n(r.durationMinutes))
+        RuleOut.Type.STANDBY -> stringResource(R.string.rule_summary_standby, watts(r.powerBelowW), n(r.durationMinutes))
     }
 }
 
@@ -81,6 +92,7 @@ fun ruleStatusLabel(status: String): String = stringResource(
         "ending" -> R.string.rule_status_ending
         "above" -> R.string.rule_status_above
         "offline" -> R.string.rule_status_offline
+        "standby" -> R.string.rule_status_standby
         else -> R.string.rule_status_idle
     },
 )

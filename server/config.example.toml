@@ -30,6 +30,9 @@ block_seconds = 900
 
 [location]
 timezone = "Europe/Zurich"
+# For schedules at sunrise/sunset (default: Zurich)
+latitude = 47.3769
+longitude = 8.5417
 
 [ntfy]
 # Example: url = "https://ntfy.example.org", topic = "mystrom"

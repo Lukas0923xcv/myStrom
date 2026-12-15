@@ -24,12 +24,13 @@ from .repository import DeviceRecord, DeviceRepository
 
 log = logging.getLogger(__name__)
 
-PARAM_FIELDS = ("power_above_w", "power_below_w", "duration_minutes", "temperature_above_c")
+PARAM_FIELDS = ("power_above_w", "power_below_w", "duration_minutes", "temperature_above_c", "notify_recovery")
 REQUIRED = {
     "finished": ("power_above_w", "power_below_w", "duration_minutes"),
     "threshold": ("power_above_w", "duration_minutes"),
     "temperature": ("temperature_above_c",),
     "offline": ("duration_minutes",),
+    "standby": ("power_below_w", "duration_minutes"),
 }
 # A single odd reading must not cut power, so the temperature has to be too
 # high on this many consecutive polls.
@@ -83,7 +84,8 @@ class RuleService:
             priority=row["priority"], cooldown_minutes=row["cooldown_minutes"],
             status=runtime.get("phase", "idle"),
             last_triggered_at=to_local(row["last_triggered_at"], self.tz),
-            **{k: params.get(k) for k in PARAM_FIELDS},
+            **{k: params.get(k) for k in PARAM_FIELDS if k != "notify_recovery"},
+            notify_recovery=bool(params.get("notify_recovery", False)),
         )
 
     async def list(self, device_id: int | None = None) -> list[RuleOut]:
@@ -135,13 +137,17 @@ class RuleService:
 
     @staticmethod
     def _params(rule: RuleIn) -> str:
-        return json.dumps({k: getattr(rule, k) for k in PARAM_FIELDS if getattr(rule, k) is not None})
+        values = {k: getattr(rule, k) for k in PARAM_FIELDS if getattr(rule, k) is not None}
+        if rule.type != "offline":
+            values.pop("notify_recovery", None)
+        return json.dumps(values)
 
     # -- evaluation ------------------------------------------------------------
 
     async def on_reading(self, prev: DeviceRecord, dev: DeviceRecord, reading: Reading) -> None:
         rows = await self.db.fetchall(
-            "SELECT * FROM rules WHERE device_id = ? AND enabled = 1 AND type IN ('finished', 'threshold', 'temperature')",
+            "SELECT * FROM rules WHERE device_id = ? AND enabled = 1 "
+            "AND type IN ('finished', 'threshold', 'temperature', 'standby')",
             (dev.id,),
         )
         for row in rows:
@@ -207,21 +213,48 @@ class RuleService:
             elif temp is not None:
                 state = {"phase": "idle"}
 
+        elif rtype == "standby":
+            # Switched on, but drawing only standby power: e.g. a TV left in standby.
+            x, y = params["power_below_w"], params["duration_minutes"]
+            if dev.relay and power is not None and power < x:
+                since = state.get("since", now)
+                done = state.get("fired", False)
+                state = {"phase": "standby", "since": since, "fired": done}
+                if not done and now - since >= y * 60:
+                    state["fired"] = True
+                    fire = (f"{label}: Standby", f"Seit {fmt(y)} Minuten unter {fmt(x)} W.")
+            else:
+                state = {"phase": "idle"}
+
         elif rtype == "offline":
             x = params["duration_minutes"]
             if dev.online is False and dev.last_seen_at is not None:
                 done = state.get("fired", False)
-                state = {"phase": "offline", "fired": done}
+                state = {"phase": "offline", "fired": done, "since": dev.last_seen_at}
                 if not done and now - dev.last_seen_at >= x * 60:
                     state["fired"] = True
                     fire = (f"{label}: offline", f"Seit {fmt(x)} Minuten nicht erreichbar.")
             else:
+                if state.get("fired") and params.get("notify_recovery"):
+                    minutes = max(1, (now - state.get("since", now)) // 60)
+                    await self._recovered(row, dev, label, minutes)
                 state = {"phase": "idle"}
 
         if state != before:
             await self.db.execute("UPDATE rules SET runtime = ? WHERE id = ?", (json.dumps(state), row["id"]))
         if fire is not None:
             await self._fire(row, dev, *fire, now=now)
+
+    async def _recovered(self, row, dev: DeviceRecord, label: str, minutes: int) -> None:
+        """Only sent after an offline notice, so it never comes without one; no cooldown."""
+        title = f"{label}: wieder online"
+        message = f"Nach {minutes} Minuten wieder erreichbar."
+        await self.events.log(
+            "rule_recovered", "rule", f"{title}. {message}", device_id=dev.id,
+            data={"rule_id": row["id"], "offline_minutes": minutes},
+        )
+        if row["notify"]:
+            self.notifier.submit(title, message, row["priority"], tags=["rule-offline"])
 
     async def _fire(self, row, dev: DeviceRecord, title: str, message: str, now: int) -> None:
         last = row["last_triggered_at"]

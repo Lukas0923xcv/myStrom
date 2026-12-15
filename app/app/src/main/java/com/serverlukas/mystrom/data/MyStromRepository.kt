@@ -35,6 +35,11 @@ import javax.inject.Singleton
 
 enum class SwitchAction { ON, OFF, TOGGLE }
 
+const val FEATURE_TOTALS_ALL = "totals_all"
+const val FEATURE_SUN_SCHEDULES = "sun_schedules"
+const val FEATURE_STANDBY_RULE = "standby_rule"
+const val FEATURE_OFFLINE_RECOVERY = "offline_recovery"
+
 /**
  * Single entry point to the server. Devices, groups and scenes are cached as
  * StateFlows so the overview, the detail screen and the widgets show the same
@@ -51,6 +56,13 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     private val _scenes = MutableStateFlow<List<SceneOut>?>(null)
     val scenes: StateFlow<List<SceneOut>?> = _scenes.asStateFlow()
 
+    private val _features = MutableStateFlow<Set<String>>(emptySet())
+    /**
+     * Optional server features from /system. Empty for servers before 0.2,
+     * so the app only offers what the connected server can do.
+     */
+    val features: StateFlow<Set<String>> = _features.asStateFlow()
+
     private val _totals = MutableStateFlow<Map<Int, EnergyTotalsOut>>(emptyMap())
     /** kWh today/week/month/year per device, filled by the overview and device screens. */
     val totals: StateFlow<Map<Int, EnergyTotalsOut>> = _totals.asStateFlow()
@@ -58,6 +70,7 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     private suspend fun api() = provider.apis()
 
     fun clearCache() {
+        _features.value = emptySet()
         _totals.value = emptyMap()
         _devices.value = null
         _groups.value = null
@@ -114,10 +127,21 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     suspend fun totals(id: Int): EnergyTotalsOut =
         apiCall { api().devices.getDeviceTotals(id) }.also { t -> _totals.update { it + (id to t) } }
 
-    /** One request per device; fine for a household's handful of plugs. Failures are skipped. */
+    /** One request with servers that offer it, otherwise one per device. Failures are skipped. */
     suspend fun refreshTotals(ids: List<Int>) = coroutineScope {
+        if (FEATURE_TOTALS_ALL in _features.value) {
+            runCatching { apiCall { api().devices.listTotals() } }
+                .onSuccess { list -> _totals.value = list.associateBy { it.deviceId } }
+            return@coroutineScope
+        }
         ids.map { id -> async { runCatching { totals(id) } } }.awaitAll()
         _totals.update { current -> current.filterKeys { it in ids } }
+    }
+
+    /** Loads the feature list once per connection; cheap enough to call on every refresh. */
+    suspend fun ensureFeatures(): Set<String> {
+        if (_features.value.isEmpty()) runCatching { system() }
+        return _features.value
     }
 
     // -- groups and scenes ----------------------------------------------------
@@ -191,7 +215,8 @@ class MyStromRepository @Inject constructor(private val provider: ApiProvider) {
     suspend fun events(beforeId: Int?, deviceId: Int?, type: String?, limit: Int = 50): EventPage =
         apiCall { api().events.listEvents(beforeId = beforeId, limit = limit, deviceId = deviceId, type = type) }
 
-    suspend fun system(): SystemOut = apiCall { api().system.getSystem() }
+    suspend fun system(): SystemOut =
+        apiCall { api().system.getSystem() }.also { _features.value = it.features.orEmpty().toSet() }
 
     suspend fun testNotification() {
         apiCall { api().system.testNotification() }

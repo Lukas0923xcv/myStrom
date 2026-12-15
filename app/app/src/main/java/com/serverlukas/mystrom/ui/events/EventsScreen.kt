@@ -54,6 +54,7 @@ fun eventTypeLabel(type: String): Int? = when (type) {
     "device_online" -> R.string.event_type_device_online
     "device_offline" -> R.string.event_type_device_offline
     "rule_triggered" -> R.string.event_type_rule_triggered
+    "rule_recovered" -> R.string.event_type_rule_recovered
     "device_added" -> R.string.event_type_device_added
     "device_removed" -> R.string.event_type_device_removed
     "device_host_changed" -> R.string.event_type_device_host_changed
@@ -81,6 +82,7 @@ private fun eventIcon(type: String): ImageVector = when {
     type == "device_offline" -> Icons.Outlined.CloudOff
     type == "device_online" -> Icons.Outlined.CloudQueue
     type == "rule_triggered" -> Icons.Outlined.NotificationsActive
+    type == "rule_recovered" -> Icons.Outlined.CloudQueue
     type == "scene_activated" -> Icons.Outlined.AutoAwesome
     type.startsWith("schedule") || type.startsWith("timer") -> Icons.Outlined.Schedule
     type.endsWith("failed") -> Icons.Outlined.ErrorOutline

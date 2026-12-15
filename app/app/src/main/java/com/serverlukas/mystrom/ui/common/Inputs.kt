@@ -64,15 +64,20 @@ fun NumberField(
     label: String,
     modifier: Modifier = Modifier,
     decimals: Boolean = true,
+    allowNegative: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { v ->
-            onValue(v.filter { it.isDigit() || (decimals && (it == '.' || it == ',')) }.take(8))
+            val sign = if (allowNegative && v.startsWith("-")) "-" else ""
+            onValue(sign + v.filter { it.isDigit() || (decimals && (it == '.' || it == ',')) }.take(8))
         },
         label = { Text(label) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (decimals) KeyboardType.Decimal else KeyboardType.Number),
+        // The decimal/number keypads of many keyboards have no minus key.
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (allowNegative) KeyboardType.Text else if (decimals) KeyboardType.Decimal else KeyboardType.Number,
+        ),
         modifier = modifier.fillMaxWidth(),
     )
 }

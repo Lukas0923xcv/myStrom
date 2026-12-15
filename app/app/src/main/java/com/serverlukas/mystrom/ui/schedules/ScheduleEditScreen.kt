@@ -43,6 +43,7 @@ import com.serverlukas.mystrom.R
 import com.serverlukas.mystrom.ui.common.ConfirmDialog
 import com.serverlukas.mystrom.ui.common.HelpText
 import com.serverlukas.mystrom.ui.common.LoadingBox
+import com.serverlukas.mystrom.ui.common.NumberField
 import com.serverlukas.mystrom.ui.common.SelectField
 import com.serverlukas.mystrom.ui.common.WeekdayChips
 import com.serverlukas.mystrom.ui.common.actionLabel
@@ -100,13 +101,30 @@ fun ScheduleEditScreen(onBack: () -> Unit, vm: ScheduleEditViewModel = hiltViewM
                 s.action,
                 { v -> vm.update { it.copy(action = v) } },
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.schedule_time), style = MaterialTheme.typography.labelLarge)
-                OutlinedButton(onClick = { pickTime = true }) { Text(s.time, style = MaterialTheme.typography.titleMedium) }
+            if (s.sunSupported) {
+                Text(stringResource(R.string.schedule_trigger), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("time" to R.string.trigger_time, "sunrise" to R.string.trigger_sunrise, "sunset" to R.string.trigger_sunset)
+                        .forEach { (t, label) ->
+                            FilterChip(s.trigger == t, { vm.update { it.copy(trigger = t) } }, { Text(stringResource(label)) })
+                        }
+                }
+            }
+            if (s.trigger == "time") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.schedule_time), style = MaterialTheme.typography.labelLarge)
+                    OutlinedButton(onClick = { pickTime = true }) { Text(s.time, style = MaterialTheme.typography.titleMedium) }
+                }
+            } else {
+                NumberField(
+                    s.offset, { v -> vm.update { it.copy(offset = v) } }, stringResource(R.string.schedule_offset),
+                    decimals = false, allowNegative = true,
+                )
+                HelpText(stringResource(R.string.schedule_offset_help))
             }
             Text(stringResource(R.string.schedule_weekdays), style = MaterialTheme.typography.labelLarge)
             WeekdayChips(s.weekdays, vm::toggleDay)
-            HelpText(stringResource(R.string.schedule_dst_note))
+            if (s.trigger == "time") HelpText(stringResource(R.string.schedule_dst_note))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.schedule_enabled), Modifier.weight(1f))
                 Switch(s.enabled, { v -> vm.update { it.copy(enabled = v) } })

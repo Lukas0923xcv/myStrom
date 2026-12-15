@@ -8,6 +8,7 @@ from ..clock import Clock
 from ..db import Database
 from ..errors import not_found
 from ..schemas import ScheduleIn, ScheduleOut, SchedulePatch
+from ..sun import sun_event
 from ..timeutil import to_local
 from .actions import ActionRunner
 from .events import EventLog
@@ -67,28 +68,67 @@ def next_run(after: float, hhmm: str, mask: int, tz: ZoneInfo) -> int | None:
     return None
 
 
+def next_sun_run(
+    after: float, event: str, offset_minutes: int, mask: int, tz: ZoneInfo, latitude: float, longitude: float,
+) -> int | None:
+    """First sunrise/sunset (plus offset) on an allowed weekday strictly after `after`.
+
+    Weekdays refer to the local date of the sun event itself, so "sunset
+    -30 min on Saturday" means Saturday's sunset.
+    """
+    if mask == 0:
+        return None
+    today = datetime.fromtimestamp(after, tz).date()
+    for offset_days in range(0, 9):
+        day = today + timedelta(days=offset_days)
+        if not mask & (1 << day.weekday()):
+            continue
+        utc = sun_event(day, latitude, longitude, rising=event == "sunrise")
+        if utc is None:
+            continue
+        ts = int(utc.timestamp()) + offset_minutes * 60
+        if ts > after:
+            return ts
+    return None
+
+
 class ScheduleService:
     def __init__(
-        self, db: Database, clock: Clock, tz: ZoneInfo, runner: ActionRunner, events: EventLog
+        self, db: Database, clock: Clock, tz: ZoneInfo, runner: ActionRunner, events: EventLog,
+        latitude: float = 47.3769, longitude: float = 8.5417,
     ) -> None:
         self.db = db
         self.clock = clock
         self.tz = tz
         self.runner = runner
         self.events = events
+        self.latitude = latitude
+        self.longitude = longitude
+
+    def _next(self, after: float, trigger: str, time_local: str, offset: int, mask: int) -> int | None:
+        if trigger == "time":
+            return next_run(after, time_local, mask, self.tz)
+        return next_sun_run(after, trigger, offset, mask, self.tz, self.latitude, self.longitude)
 
     def _out(self, row) -> ScheduleOut:
+        trigger = row["trigger"]
+        time_text = row["time_local"]
+        if trigger != "time" and row["next_run_at"] is not None:
+            # Clients that know nothing about sun schedules still show a sensible time.
+            time_text = datetime.fromtimestamp(row["next_run_at"], self.tz).strftime("%H:%M")
         return ScheduleOut(
             id=row["id"],
             name=row["name"],
             target_type=row["target_type"],
             target_id=row["target_id"],
             action=row["action"],
-            time=row["time_local"],
+            time=time_text,
             weekdays=mask_to_weekdays(row["weekdays"]),
             enabled=bool(row["enabled"]),
             next_run_at=to_local(row["next_run_at"], self.tz) if row["enabled"] else None,
             last_run_at=to_local(row["last_run_at"], self.tz),
+            trigger=trigger,
+            offset_minutes=row["offset_minutes"],
         )
 
     async def list(self, target_type: str | None = None, target_id: int | None = None) -> list[ScheduleOut]:
@@ -109,27 +149,33 @@ class ScheduleService:
         await self.runner.validate(data.target_type, data.target_id, data.action)
         mask = weekdays_to_mask(data.weekdays)
         now = self.clock.now()
-        nxt = next_run(now, data.time, mask, self.tz) if data.enabled else None
+        nxt = self._next(now, data.trigger, data.time, data.offset_minutes, mask) if data.enabled else None
         schedule_id = await self.db.execute(
             "INSERT INTO schedules (name, target_type, target_id, action, time_local, weekdays, enabled, "
-            "next_run_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "next_run_at, created_at, trigger, offset_minutes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (data.name, data.target_type, data.target_id, data.action, data.time, mask,
-             int(data.enabled), nxt, int(now)),
+             int(data.enabled), nxt, int(now), data.trigger, data.offset_minutes),
         )
         return await self.get(schedule_id)
 
     async def update(self, schedule_id: int, patch: SchedulePatch) -> ScheduleOut:
         cur = await self.get(schedule_id)
-        merged = ScheduleIn(**{**cur.model_dump(), **patch.model_dump(exclude_unset=True, exclude_none=True)})
+        stored = await self.db.fetchone("SELECT time_local FROM schedules WHERE id = ?", (schedule_id,))
+        # For sun schedules `time` in the output is the next run, not what is stored.
+        base = {**cur.model_dump(), "time": stored["time_local"]}
+        merged = ScheduleIn(**{**base, **patch.model_dump(exclude_unset=True, exclude_none=True)})
         await self.runner.validate(merged.target_type, merged.target_id, merged.action)
         mask = weekdays_to_mask(merged.weekdays)
-        nxt = next_run(self.clock.now(), merged.time, mask, self.tz) if merged.enabled else None
+        nxt = (
+            self._next(self.clock.now(), merged.trigger, merged.time, merged.offset_minutes, mask)
+            if merged.enabled else None
+        )
         async with self.db.transaction() as conn:
             await conn.execute(
                 "UPDATE schedules SET name = ?, target_type = ?, target_id = ?, action = ?, time_local = ?, "
-                "weekdays = ?, enabled = ?, next_run_at = ? WHERE id = ?",
+                "weekdays = ?, enabled = ?, next_run_at = ?, trigger = ?, offset_minutes = ? WHERE id = ?",
                 (merged.name, merged.target_type, merged.target_id, merged.action, merged.time, mask,
-                 int(merged.enabled), nxt, schedule_id),
+                 int(merged.enabled), nxt, merged.trigger, merged.offset_minutes, schedule_id),
             )
         return await self.get(schedule_id)
 
@@ -160,7 +206,7 @@ class ScheduleService:
                         data={"schedule_id": row["id"], "error": error},
                     )
                 last_run = int(now)
-            nxt = next_run(now, row["time_local"], row["weekdays"], self.tz)
+            nxt = self._next(now, row["trigger"], row["time_local"], row["offset_minutes"], row["weekdays"])
             async with self.db.transaction() as conn:
                 await conn.execute(
                     "UPDATE schedules SET next_run_at = ?, last_run_at = ? WHERE id = ?",

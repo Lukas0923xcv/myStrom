@@ -55,6 +55,10 @@ class AuthSection(BaseModel):
 
 class LocationSection(BaseModel):
     timezone: str = "Europe/Zurich"
+    # For sunrise/sunset schedules; default is Zurich. A few km off changes
+    # the times by seconds, so the city is precise enough.
+    latitude: float = Field(47.3769, ge=-90, le=90)
+    longitude: float = Field(8.5417, ge=-180, le=180)
 
     @field_validator("timezone")
     @classmethod

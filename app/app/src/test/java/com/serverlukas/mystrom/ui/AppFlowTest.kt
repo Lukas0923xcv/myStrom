@@ -174,6 +174,55 @@ class AppFlowTest {
     }
 
     @Test
+    fun sunScheduleWhenServerSupportsIt() {
+        val s = server!!
+        assumeTrue("sun_schedules" in s.features)
+        s.addPlug(0, "Gartenlicht")
+        setup()
+        clickText("Zeitpläne")
+        clickText("Neuer Zeitplan")
+        clickText("Sonnenuntergang")
+        field("Verschiebung").performTextReplacement("-30")
+        shot("12-sun-schedule-editor")
+        clickText("Speichern")
+        waitForText("Sonnenuntergang -30 Min.", substring = true)
+        assertTrue(s.api("GET", "api/v1/schedules").contains("\"trigger\":\"sunset\""))
+    }
+
+    @Test
+    fun oldServerHidesNewOptions() {
+        val s = server!!
+        assumeTrue(s.features.isEmpty())
+        s.addPlug(0, "Lampe")
+        setup()
+        clickText("Zeitpläne")
+        clickText("Neuer Zeitplan")
+        waitForText("Wochentage")
+        assertTrue(compose.onAllNodesWithText("Sonnenuntergang").fetchSemanticsNodes().isEmpty())
+        clickText("Speichern")
+        waitForText("Lampe", substring = true)
+        compose.activity.onBackPressedDispatcher.onBackPressed()
+        clickText("Regeln")
+        clickText("Neue Regel")
+        waitForText("Fertig-Meldung")
+        assertTrue(compose.onAllNodesWithText("Standby-Aus").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun standbyRuleWhenServerSupportsIt() {
+        val s = server!!
+        assumeTrue("standby_rule" in s.features)
+        s.addPlug(0, "Fernseher")
+        setup()
+        clickText("Regeln")
+        clickText("Neue Regel")
+        clickText("Standby-Aus")
+        waitForText("Standby unter (W)")
+        clickText("Speichern")
+        waitForText("Unter 5 W länger als 15 Min.", substring = true)
+    }
+
+    @Test
     fun ruleEditorAndEvents() {
         val s = server!!
         s.addPlug(0, "Waschmaschine")

@@ -24,6 +24,10 @@ class HealthOut(BaseModel):
 
 class SystemOut(BaseModel):
     version: str
+    features: list[str] = Field(
+        default_factory=list,
+        description="Optional features this server offers; clients enable matching UI only when listed",
+    )
     server_time: datetime
     timezone: str
     poll_interval_seconds: float
@@ -200,6 +204,7 @@ class BulkSwitchOut(BaseModel):
 TargetType = Literal["device", "group", "scene"]
 ScheduleAction = Literal["on", "off", "toggle", "activate"]
 TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"
+ScheduleTrigger = Literal["time", "sunrise", "sunset"]
 
 
 class ScheduleIn(BaseModel):
@@ -210,6 +215,8 @@ class ScheduleIn(BaseModel):
     time: str = Field(pattern=TIME_PATTERN, description="Local time HH:MM (Europe/Zurich)")
     weekdays: list[int] = Field(min_length=1, description="ISO weekdays, 1 = Monday ... 7 = Sunday")
     enabled: bool = True
+    trigger: ScheduleTrigger = Field("time", description="time: at `time`; sunrise/sunset: `time` is ignored")
+    offset_minutes: int = Field(0, ge=-240, le=240, description="For sunrise/sunset: minutes after (negative: before)")
 
 
 class SchedulePatch(BaseModel):
@@ -220,6 +227,8 @@ class SchedulePatch(BaseModel):
     time: str | None = Field(None, pattern=TIME_PATTERN)
     weekdays: list[int] | None = Field(None, min_length=1)
     enabled: bool | None = None
+    trigger: ScheduleTrigger | None = None
+    offset_minutes: int | None = Field(None, ge=-240, le=240)
 
 
 class ScheduleOut(BaseModel):
@@ -233,6 +242,8 @@ class ScheduleOut(BaseModel):
     enabled: bool
     next_run_at: datetime | None
     last_run_at: datetime | None
+    trigger: ScheduleTrigger = "time"
+    offset_minutes: int = 0
 
 
 TimerTarget = Literal["device", "group"]
@@ -259,7 +270,7 @@ class TimerOut(BaseModel):
 
 # -- rules ---------------------------------------------------------------------
 
-RuleType = Literal["finished", "threshold", "temperature", "offline"]
+RuleType = Literal["finished", "threshold", "temperature", "offline", "standby"]
 
 
 class RuleFields(BaseModel):
@@ -268,7 +279,8 @@ class RuleFields(BaseModel):
     finished:    power_above_w (A), power_below_w (B), duration_minutes (C)
     threshold:   power_above_w (X), duration_minutes (Y)
     temperature: temperature_above_c (X)
-    offline:     duration_minutes (X)
+    offline:     duration_minutes (X), notify_recovery
+    standby:     power_below_w (X), duration_minutes (Y): switched on but below X W for Y minutes
     """
 
     name: str = Field("", max_length=64)
@@ -281,6 +293,7 @@ class RuleFields(BaseModel):
     power_below_w: float | None = Field(None, ge=0)
     duration_minutes: float | None = Field(None, ge=0, le=10080)
     temperature_above_c: float | None = Field(None, ge=-40, le=150)
+    notify_recovery: bool = Field(False, description="Offline rule: also notify when the device is back")
 
 
 class RuleIn(RuleFields):
@@ -299,6 +312,7 @@ class RulePatch(BaseModel):
     power_below_w: float | None = Field(None, ge=0)
     duration_minutes: float | None = Field(None, ge=0, le=10080)
     temperature_above_c: float | None = Field(None, ge=-40, le=150)
+    notify_recovery: bool | None = None
 
 
 class RuleOut(RuleIn):

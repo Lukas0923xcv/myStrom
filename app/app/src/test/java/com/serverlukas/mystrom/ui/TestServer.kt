@@ -40,6 +40,12 @@ class TestServer private constructor(
         http.newCall(req).execute().use { return JSONObject(it.body.string()).getBoolean("relay") }
     }
 
+    /** Optional features of the server under test; empty for 0.1 servers. */
+    val features: Set<String> by lazy {
+        val arr = JSONObject(api("GET", "api/v1/system")).optJSONArray("features") ?: org.json.JSONArray()
+        (0 until arr.length()).map { arr.getString(it) }.toSet()
+    }
+
     /** Removes everything a previous test created; the server process is shared. */
     fun reset() {
         for (kind in listOf("rules", "schedules", "scenes", "groups", "devices")) {

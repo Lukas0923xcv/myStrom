@@ -83,6 +83,7 @@ class OverviewViewModel @Inject constructor(
             groups.await()
             scenes.await()
             local.update { it.copy(refreshing = false, loadError = error) }
+            repository.ensureFeatures()
             devices.await().getOrNull()?.let { list -> repository.refreshTotals(list.map { it.id }) }
             if (live.status.value == LiveStatus.DISCONNECTED) live.restart()
         }

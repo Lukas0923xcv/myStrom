@@ -67,6 +67,7 @@ def create_app(
     api = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)], responses=ERROR_RESPONSES)
     api.include_router(system_api.router)
     api.include_router(devices_api.router)
+    api.include_router(devices_api.totals_router)
     api.include_router(collections_api.groups)
     api.include_router(collections_api.scenes)
     api.include_router(collections_api.schedules)

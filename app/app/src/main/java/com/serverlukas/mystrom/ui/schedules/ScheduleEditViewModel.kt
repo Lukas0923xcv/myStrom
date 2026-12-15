@@ -8,6 +8,7 @@ import com.serverlukas.mystrom.R
 import com.serverlukas.mystrom.api.models.ScheduleIn
 import com.serverlukas.mystrom.api.models.SchedulePatch
 import com.serverlukas.mystrom.data.AppError
+import com.serverlukas.mystrom.data.FEATURE_SUN_SCHEDULES
 import com.serverlukas.mystrom.data.MyStromRepository
 import com.serverlukas.mystrom.data.toAppError
 import com.serverlukas.mystrom.ui.common.Names
@@ -30,6 +31,9 @@ data class ScheduleEditState(
     val time: String = "07:00",
     val weekdays: Set<Int> = (1..7).toSet(),
     val enabled: Boolean = true,
+    val trigger: String = "time",
+    val offset: String = "0",
+    val sunSupported: Boolean = false,
     val busy: Boolean = false,
     val error: AppError? = null,
     val inputError: Int? = null,
@@ -61,6 +65,7 @@ class ScheduleEditViewModel @Inject constructor(
                     repository.scenes.value ?: repository.refreshScenes(),
                 )
                 val existing = id?.let { repository.schedule(it) }
+                val sun = FEATURE_SUN_SCHEDULES in repository.ensureFeatures()
                 _state.update {
                     if (existing != null) {
                         it.copy(
@@ -68,10 +73,12 @@ class ScheduleEditViewModel @Inject constructor(
                             targetType = existing.targetType.value, targetId = existing.targetId,
                             action = existing.action.value, time = existing.time,
                             weekdays = existing.weekdays.toSet(), enabled = existing.enabled,
+                            trigger = existing.trigger?.value ?: "time",
+                            offset = (existing.offsetMinutes ?: 0).toString(), sunSupported = sun,
                         )
                     } else {
                         it.copy(
-                            loading = false, names = names,
+                            loading = false, names = names, sunSupported = sun,
                             targetId = route.deviceId.takeIf { d -> d > 0 } ?: names.devices.firstOrNull()?.id,
                         )
                     }
@@ -101,6 +108,7 @@ class ScheduleEditViewModel @Inject constructor(
             targetId == null -> return _state.update { it.copy(inputError = R.string.schedule_pick_target) }
             s.weekdays.isEmpty() -> return _state.update { it.copy(inputError = R.string.schedule_pick_days) }
         }
+        val offset = s.offset.toIntOrNull()?.coerceIn(-240, 240) ?: 0
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
             runCatching {
@@ -112,6 +120,8 @@ class ScheduleEditViewModel @Inject constructor(
                             targetId = targetId!!,
                             action = ScheduleIn.Action.entries.first { it.value == s.action },
                             time = s.time, weekdays = days, name = s.name.trim(), enabled = s.enabled,
+                            trigger = ScheduleIn.Trigger.entries.first { it.value == s.trigger },
+                            offsetMinutes = offset,
                         ),
                     )
                 } else {
@@ -122,6 +132,9 @@ class ScheduleEditViewModel @Inject constructor(
                             targetType = SchedulePatch.TargetType.entries.first { it.value == s.targetType },
                             targetId = targetId, action = SchedulePatch.Action.entries.first { it.value == s.action },
                             time = s.time, weekdays = days, enabled = s.enabled,
+                            // Older servers do not know these fields; only send them where supported.
+                            trigger = SchedulePatch.Trigger.entries.first { it.value == s.trigger }.takeIf { s.sunSupported },
+                            offsetMinutes = offset.takeIf { s.sunSupported },
                         ),
                     )
                 }

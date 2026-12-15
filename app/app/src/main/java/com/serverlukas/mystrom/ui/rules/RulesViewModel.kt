@@ -10,6 +10,8 @@ import com.serverlukas.mystrom.api.models.RuleIn
 import com.serverlukas.mystrom.api.models.RuleOut
 import com.serverlukas.mystrom.api.models.RulePatch
 import com.serverlukas.mystrom.data.AppError
+import com.serverlukas.mystrom.data.FEATURE_OFFLINE_RECOVERY
+import com.serverlukas.mystrom.data.FEATURE_STANDBY_RULE
 import com.serverlukas.mystrom.data.MyStromRepository
 import com.serverlukas.mystrom.data.toAppError
 import com.serverlukas.mystrom.ui.common.toDecimal
@@ -80,11 +82,16 @@ data class RuleEditState(
     val priority: Int = 3,
     val cooldown: String = "30",
     val enabled: Boolean = true,
+    val notifyRecovery: Boolean = false,
+    val types: List<String> = BASE_RULE_TYPES,
+    val recoverySupported: Boolean = false,
     val busy: Boolean = false,
     val error: AppError? = null,
     val inputError: Int? = null,
     val done: Boolean = false,
 )
+
+val BASE_RULE_TYPES = listOf("finished", "threshold", "temperature", "offline")
 
 @HiltViewModel
 class RuleEditViewModel @Inject constructor(
@@ -101,13 +108,17 @@ class RuleEditViewModel @Inject constructor(
             runCatching {
                 val devices = repository.devices.value ?: repository.refreshDevices()
                 val r = id?.let { repository.rule(it) }
+                val features = repository.ensureFeatures()
+                val types = BASE_RULE_TYPES + listOfNotNull("standby".takeIf { FEATURE_STANDBY_RULE in features })
                 _state.update {
+                    val base = it.copy(types = types, recoverySupported = FEATURE_OFFLINE_RECOVERY in features)
                     if (r == null) {
-                        it.copy(loading = false, devices = devices, deviceId = route.deviceId.takeIf { d -> d > 0 } ?: devices.firstOrNull()?.id)
+                        base.copy(loading = false, devices = devices, deviceId = route.deviceId.takeIf { d -> d > 0 } ?: devices.firstOrNull()?.id)
                             .withDefaults("finished")
                     } else {
-                        it.copy(
+                        base.copy(
                             isNew = false, loading = false, devices = devices, deviceId = r.deviceId, type = r.type.value,
+                            notifyRecovery = r.notifyRecovery == true,
                             name = r.name.orEmpty(), powerAbove = r.powerAboveW?.toInput() ?: "",
                             powerBelow = r.powerBelowW?.toInput() ?: "", duration = r.durationMinutes?.toInput() ?: "",
                             temperature = r.temperatureAboveC?.toInput() ?: "", notify = r.notify != false,
@@ -129,6 +140,7 @@ class RuleEditViewModel @Inject constructor(
         "finished" -> copy(powerAbove = "20", powerBelow = "5", duration = "5", switchOff = false, notify = true)
         "threshold" -> copy(powerAbove = "1500", powerBelow = "", duration = "30", switchOff = false, notify = true)
         "temperature" -> copy(temperature = "60", switchOff = true, notify = true)
+        "standby" -> copy(powerBelow = "5", duration = "15", switchOff = true, notify = false)
         else -> copy(duration = "10", switchOff = false, notify = true)
     }
 
@@ -142,6 +154,7 @@ class RuleEditViewModel @Inject constructor(
             "finished" -> above == null || below == null || duration == null
             "threshold" -> above == null || duration == null
             "temperature" -> temp == null
+            "standby" -> below == null || duration == null
             else -> duration == null
         }
         val inputError = when {
@@ -158,6 +171,7 @@ class RuleEditViewModel @Inject constructor(
                 "finished" -> field in setOf("above", "below", "duration")
                 "threshold" -> field in setOf("above", "duration")
                 "temperature" -> field == "temp"
+                "standby" -> field in setOf("below", "duration")
                 else -> field == "duration"
             }
         }
@@ -174,6 +188,7 @@ class RuleEditViewModel @Inject constructor(
                             priority = s.priority, cooldownMinutes = cooldown,
                             powerAboveW = above.takeIf { uses("above") }, powerBelowW = below.takeIf { uses("below") },
                             durationMinutes = duration.takeIf { uses("duration") }, temperatureAboveC = temp.takeIf { uses("temp") },
+                            notifyRecovery = s.notifyRecovery && s.type == "offline",
                         ),
                     )
                 } else {
@@ -184,6 +199,7 @@ class RuleEditViewModel @Inject constructor(
                             priority = s.priority, cooldownMinutes = cooldown,
                             powerAboveW = above.takeIf { uses("above") }, powerBelowW = below.takeIf { uses("below") },
                             durationMinutes = duration.takeIf { uses("duration") }, temperatureAboveC = temp.takeIf { uses("temp") },
+                            notifyRecovery = (s.notifyRecovery && s.type == "offline").takeIf { s.recoverySupported },
                         ),
                     )
                 }

@@ -12,5 +12,8 @@ object MyStromJson {
      */
     val json: Json = Json(from = Serializer.kotlinxSerializationJson) {
         explicitNulls = false
+        // A newer server may add enum values (e.g. a new schedule trigger);
+        // fields with a default fall back to it instead of failing the whole response.
+        coerceInputValues = true
     }
 }

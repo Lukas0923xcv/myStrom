@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from .. import __version__
+from .. import FEATURES, __version__
 from ..context import AppContext
 from ..errors import AppError
 from ..schemas import DiscoveredOut, ErrorResponse, NotificationTestOut, SystemOut
@@ -18,6 +18,7 @@ router = APIRouter(tags=["system"])
 async def get_system(ctx: AppContext = Depends(get_ctx)) -> SystemOut:
     return SystemOut(
         version=__version__,
+        features=list(FEATURES),
         server_time=to_local(ctx.clock.now(), ctx.settings.tz),
         timezone=ctx.settings.location.timezone,
         poll_interval_seconds=ctx.settings.polling.interval_seconds,

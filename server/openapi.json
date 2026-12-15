@@ -3,7 +3,7 @@
   "info": {
     "title": "myStrom Server",
     "description": "Local control and monitoring of myStrom WiFi Switches.",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/healthz": {
@@ -1111,6 +1111,56 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/totals": {
+      "get": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "kWh today/week/month/year for all devices in one request (feature totals_all)",
+        "operationId": "listTotals",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EnergyTotalsOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listtotals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many failed authentication attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/groups": {
@@ -4263,6 +4313,12 @@
             ],
             "title": "Temperature Above C"
           },
+          "notify_recovery": {
+            "type": "boolean",
+            "title": "Notify Recovery",
+            "description": "Offline rule: also notify when the device is back",
+            "default": false
+          },
           "device_id": {
             "type": "integer",
             "title": "Device Id"
@@ -4273,7 +4329,8 @@
               "finished",
               "threshold",
               "temperature",
-              "offline"
+              "offline",
+              "standby"
             ],
             "title": "Type"
           }
@@ -4373,6 +4430,12 @@
             ],
             "title": "Temperature Above C"
           },
+          "notify_recovery": {
+            "type": "boolean",
+            "title": "Notify Recovery",
+            "description": "Offline rule: also notify when the device is back",
+            "default": false
+          },
           "device_id": {
             "type": "integer",
             "title": "Device Id"
@@ -4383,7 +4446,8 @@
               "finished",
               "threshold",
               "temperature",
-              "offline"
+              "offline",
+              "standby"
             ],
             "title": "Type"
           },
@@ -4541,6 +4605,17 @@
               }
             ],
             "title": "Temperature Above C"
+          },
+          "notify_recovery": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify Recovery"
           }
         },
         "type": "object",
@@ -4697,6 +4772,25 @@
             "type": "boolean",
             "title": "Enabled",
             "default": true
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "time",
+              "sunrise",
+              "sunset"
+            ],
+            "title": "Trigger",
+            "description": "time: at `time`; sunrise/sunset: `time` is ignored",
+            "default": "time"
+          },
+          "offset_minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": -240.0,
+            "title": "Offset Minutes",
+            "description": "For sunrise/sunset: minutes after (negative: before)",
+            "default": 0
           }
         },
         "type": "object",
@@ -4780,6 +4874,21 @@
               }
             ],
             "title": "Last Run At"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "time",
+              "sunrise",
+              "sunset"
+            ],
+            "title": "Trigger",
+            "default": "time"
+          },
+          "offset_minutes": {
+            "type": "integer",
+            "title": "Offset Minutes",
+            "default": 0
           }
         },
         "type": "object",
@@ -4892,6 +5001,35 @@
               }
             ],
             "title": "Enabled"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "time",
+                  "sunrise",
+                  "sunset"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "offset_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 240.0,
+                "minimum": -240.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Minutes"
           }
         },
         "type": "object",
@@ -4942,6 +5080,14 @@
           "version": {
             "type": "string",
             "title": "Version"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features",
+            "description": "Optional features this server offers; clients enable matching UI only when listed"
           },
           "server_time": {
             "type": "string",

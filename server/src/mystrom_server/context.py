@@ -104,7 +104,9 @@ class AppContext:
         groups = GroupService(db, control)
         scenes = SceneService(db, control, events)
         runner = ActionRunner(repo, control, groups, scenes)
-        schedules = ScheduleService(db, clock, tz, runner, events)
+        schedules = ScheduleService(
+            db, clock, tz, runner, events, settings.location.latitude, settings.location.longitude,
+        )
         timers = TimerService(db, clock, tz, runner, events)
         notifier = Notifier(settings.ntfy, events, notifier_http)
         rules = RuleService(db, clock, tz, repo, control, events, notifier)

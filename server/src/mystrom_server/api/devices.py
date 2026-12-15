@@ -13,6 +13,17 @@ from .deps import get_ctx
 from .errors import DEVICE_ERROR_RESPONSES
 
 router = APIRouter(prefix="/devices", tags=["devices"])
+totals_router = APIRouter(tags=["devices"])
+
+
+@totals_router.get(
+    "/totals",
+    response_model=list[EnergyTotalsOut],
+    operation_id="listTotals",
+    summary="kWh today/week/month/year for all devices in one request (feature totals_all)",
+)
+async def all_totals(ctx: AppContext = Depends(get_ctx)) -> list[EnergyTotalsOut]:
+    return [await ctx.history.totals(d.id) for d in await ctx.repo.list()]
 
 
 @router.get("", response_model=list[DeviceOut], operation_id="listDevices")

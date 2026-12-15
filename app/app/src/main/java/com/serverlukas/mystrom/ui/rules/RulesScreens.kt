@@ -156,7 +156,7 @@ fun RuleEditScreen(onBack: () -> Unit, vm: RuleEditViewModel = hiltViewModel()) 
             )
             Text(stringResource(R.string.rule_type), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("finished", "threshold", "temperature", "offline").forEach { t ->
+                s.types.forEach { t ->
                     FilterChip(s.type == t, { if (s.isNew) vm.setType(t) }, { Text(ruleTypeLabel(t)) }, enabled = s.isNew || s.type == t)
                 }
             }
@@ -167,6 +167,7 @@ fun RuleEditScreen(onBack: () -> Unit, vm: RuleEditViewModel = hiltViewModel()) 
                             "finished" -> R.string.rule_finished_explain
                             "threshold" -> R.string.rule_threshold_explain
                             "temperature" -> R.string.rule_temperature_explain
+                            "standby" -> R.string.rule_standby_explain
                             else -> R.string.rule_offline_explain
                         },
                     ),
@@ -186,12 +187,21 @@ fun RuleEditScreen(onBack: () -> Unit, vm: RuleEditViewModel = hiltViewModel()) 
                 }
                 "temperature" ->
                     Field(s.temperature, { v -> vm.update { it.copy(temperature = v) } }, R.string.rule_temperature_x, R.string.rule_temperature_x_help)
+                "standby" -> {
+                    Field(s.powerBelow, { v -> vm.update { it.copy(powerBelow = v) } }, R.string.rule_standby_x, R.string.rule_standby_x_help)
+                    Field(s.duration, { v -> vm.update { it.copy(duration = v) } }, R.string.rule_standby_y, R.string.rule_standby_y_help)
+                }
                 else ->
                     Field(s.duration, { v -> vm.update { it.copy(duration = v) } }, R.string.rule_offline_x, R.string.rule_offline_x_help)
             }
             OutlinedTextField(s.name, { v -> vm.update { it.copy(name = v) } }, label = { Text(stringResource(R.string.rule_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             HelpText(stringResource(R.string.rule_name_help))
             SwitchRow(stringResource(R.string.rule_notify), stringResource(R.string.rule_notify_help), s.notify) { v -> vm.update { it.copy(notify = v) } }
+            if (s.type == "offline" && s.recoverySupported && s.notify) {
+                SwitchRow(stringResource(R.string.rule_recovery), stringResource(R.string.rule_recovery_help), s.notifyRecovery) { v ->
+                    vm.update { it.copy(notifyRecovery = v) }
+                }
+            }
             if (s.type != "offline") {
                 SwitchRow(stringResource(R.string.rule_switch_off), stringResource(R.string.rule_switch_off_help), s.switchOff) { v -> vm.update { it.copy(switchOff = v) } }
             }

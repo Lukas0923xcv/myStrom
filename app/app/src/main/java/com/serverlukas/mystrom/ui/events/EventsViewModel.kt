@@ -21,7 +21,7 @@ import javax.inject.Inject
 
 /** Event types offered in the filter, in the order shown. */
 val EVENT_TYPES = listOf(
-    "device_switched", "device_offline", "device_online", "rule_triggered", "scene_activated",
+    "device_switched", "device_offline", "device_online", "rule_triggered", "rule_recovered", "scene_activated",
     "schedule_missed", "schedule_failed", "timer_missed", "timer_failed", "notification_failed",
     "device_added", "device_removed", "device_host_changed",
 )
