@@ -168,7 +168,7 @@ Server und App müssen nicht gleichzeitig aktualisiert werden. Die App fragt bei
 ## Stand und bekannte Grenzen
 
 - Server und Installationsskripte sind getestet (91 Tests; `install.sh`, `update.sh` und `uninstall.sh` in Debian-12- und -13-Containern mit systemd). Mit einem echten myStrom-Stecker wurde noch nicht getestet; die Geräte-API wurde gegen die offizielle Dokumentation unter api.mystrom.ch geprüft.
-- Die App läuft im Alltag (Version 1.0.1 auf einem Pixel). Zusätzlich prüfen Oberflächentests mit Robolectric die wichtigsten Abläufe gegen den echten Server, gegen Server 0.1 und 0.2.
+- Die App läuft im Alltag auf einem Android-Handy (ab Version 1.0.1). Zusätzlich prüfen Oberflächentests mit Robolectric die wichtigsten Abläufe gegen den echten Server, gegen Server 0.1 und 0.2.
 - Die automatische Suche funktioniert nur, wenn Server und Stecker im gleichen Netzsegment sind.
 - Die App verwendet Kotlin 2.4.21, weil Hilt 2.61 Kotlin 2.5 noch nicht unterstützt.
 - Platzhalter: Die Subdomain `mystrom.server-lukas.com` in den Anleitungen durch die echte ersetzen.
