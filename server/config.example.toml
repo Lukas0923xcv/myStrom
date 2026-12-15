@@ -34,6 +34,13 @@ timezone = "Europe/Zurich"
 latitude = 47.3769
 longitude = 8.5417
 
+[report]
+# Weekly consumption summary through ntfy (needs [ntfy]). Off by default.
+weekly = false
+weekday = 7            # 1 = Monday ... 7 = Sunday
+time = "19:00"
+price_rp_per_kwh = 0   # > 0 adds costs, e.g. 29.5
+
 [ntfy]
 # Example: url = "https://ntfy.example.org", topic = "mystrom"
 url = ""

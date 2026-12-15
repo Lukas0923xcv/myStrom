@@ -76,6 +76,35 @@ Die Priorität stellst du pro Regel in der App ein. Sie entspricht direkt den nt
 
 Jede Regel hat eine Pause (Cooldown, Standard 30 Minuten), in der sie nicht erneut meldet.
 
+## Wochenbericht (ab 0.2)
+
+Auf Wunsch schickt der Server einmal pro Woche eine Übersicht: Verbrauch der letzten 7 Tage insgesamt und pro Gerät, die Veränderung gegenüber der Woche davor und, mit Strompreis, die Kosten. In `/etc/mystrom-server/config.toml`:
+
+```toml
+[report]
+weekly = true
+weekday = 7            # 1 = Montag ... 7 = Sonntag
+time = "19:00"
+price_rp_per_kwh = 29.5
+```
+
+Danach den Dienst neu starten. Ausprobieren, ohne auf Sonntag zu warten:
+
+```bash
+/opt/mystrom-server/venv/bin/mystrom-server --config /etc/mystrom-server/config.toml report
+```
+
+Beispiel:
+
+```
+Verbrauch der letzten 7 Tage
+Total 18.4 kWh, CHF 5.43
+-6 % gegenüber der Woche davor
+Boiler: 11.2 kWh
+Waschmaschine: 4.1 kWh
+Kühlschrank: 3.1 kWh
+```
+
 ## Technische Details
 
 Der Server veröffentlicht per JSON (`POST` auf die Basis-URL mit `topic`, `title`, `message`, `priority`, `tags`) statt mit HTTP-Headern, weil Header keine Umlaute erlauben. Schlägt das Senden fehl, versucht er es nach 2 und nach 10 Sekunden erneut. Klappt es auch dann nicht, steht im Ereignisprotokoll «Benachrichtigung nicht zugestellt». Das Senden läuft im Hintergrund und hält weder das Abfragen der Stecker noch die Regeln auf.

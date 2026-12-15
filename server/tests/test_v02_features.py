@@ -164,3 +164,41 @@ async def test_migration_keeps_existing_rules_and_schedules(tmp_path):
         assert fk == []
     finally:
         await db.close()
+
+
+async def test_weekly_report(harness, plug):
+    from .test_history import fill
+
+    dev = await add_plug(harness, plug, name="Boiler")
+    now = int(harness.clock.now())
+    # 50 W for two weeks: both weeks about 8.4 kWh.
+    await fill(harness, dev["id"], now - 14 * 86400, now, power_w=50.0, step=300)
+    await harness.ctx.rollup.run()
+    harness.ctx.report.cfg.price_rp_per_kwh = 30
+    title, message = await harness.ctx.report.build()
+    assert title == "Verbrauch der letzten 7 Tage"
+    lines = message.split("\n")
+    assert lines[0].startswith("Total 8.") and "CHF 2." in lines[0]
+    assert lines[1] == "+0 % gegenüber der Woche davor"
+    assert lines[2].startswith("Boiler: 8.")
+    assert await harness.ctx.report.send()
+    assert harness.ntfy[-1]["body"]["title"] == "Verbrauch der letzten 7 Tage"
+
+
+def test_backup_cli(tmp_path):
+    import sqlite3
+    import subprocess
+    import sys
+
+    db = tmp_path / "live.db"
+    con = sqlite3.connect(db)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("CREATE TABLE t (x)")
+    con.execute("INSERT INTO t VALUES (42)")
+    con.commit()
+    cfg = tmp_path / "c.toml"
+    cfg.write_text(f'[database]\npath = "{db}"\n')
+    target = tmp_path / "copy.db"
+    subprocess.run([sys.executable, "-m", "mystrom_server.cli", "--config", str(cfg), "backup", str(target)], check=True)
+    assert sqlite3.connect(target).execute("SELECT x FROM t").fetchone() == (42,)
+    con.close()

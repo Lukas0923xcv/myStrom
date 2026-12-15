@@ -26,6 +26,7 @@ from .services.schedules import ScheduleService
 from .services.timers import TimerService
 from .services.locks import DeviceLocks
 from .services.poller import Poller
+from .services.report import WeeklyReport
 from .services.repository import DeviceRepository
 
 log = logging.getLogger(__name__)
@@ -58,6 +59,7 @@ class AppContext:
     rollup: Rollup
     history: HistoryService
     background: Background
+    report: WeeklyReport
     _owns_http: bool = True
     _background: list[str] = field(default_factory=list)
 
@@ -112,7 +114,8 @@ class AppContext:
         rules = RuleService(db, clock, tz, repo, control, events, notifier)
         rollup = Rollup(db, clock, settings.polling.interval_seconds)
         history = HistoryService(db, clock, tz, settings.polling.interval_seconds)
-        background = Background(clock, tz, schedules, timers, rules, rollup)
+        report = WeeklyReport(settings.report, clock, tz, repo, history, notifier)
+        background = Background(clock, tz, schedules, timers, rules, rollup, report)
         poller.relay_listeners.append(timers.on_relay_change)
         poller.reading_listeners.append(rules.on_reading)
         return cls(
@@ -120,7 +123,7 @@ class AppContext:
             locks=locks, poller=poller, control=control, devices=devices, discovery=discovery,
             limiter=limiter, groups=groups, scenes=scenes, runner=runner, schedules=schedules,
             timers=timers, notifier=notifier, rules=rules, rollup=rollup, history=history,
-            background=background, _owns_http=owns_http,
+            background=background, report=report, _owns_http=owns_http,
         )
 
     async def start_background(self) -> None:

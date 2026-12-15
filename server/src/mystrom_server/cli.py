@@ -56,6 +56,44 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    """Consistent copy while the server runs (a plain cp could miss the WAL)."""
+    import sqlite3
+
+    settings = load_settings(_config_path(args))
+    src = sqlite3.connect(f"file:{settings.database.path}?mode=ro", uri=True)
+    dst = sqlite3.connect(args.target)
+    try:
+        with dst:
+            src.backup(dst)
+    finally:
+        src.close()
+        dst.close()
+    print(f"backup written to {args.target}")
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    """Send the weekly report now, e.g. to try the [report] settings."""
+    from .context import AppContext
+
+    settings = load_settings(_config_path(args))
+
+    async def run() -> bool:
+        ctx = await AppContext.create(settings)
+        try:
+            if not ctx.notifier.configured:
+                print("ntfy is not configured", file=sys.stderr)
+                return False
+            title, message = await ctx.report.build()
+            print(f"{title}\n{message}")
+            return await ctx.report.send()
+        finally:
+            await ctx.close()
+
+    return 0 if asyncio.run(run()) else 1
+
+
 def cmd_gen_key(args: argparse.Namespace) -> int:
     key = secrets.token_urlsafe(32)
     print(f"api_key = {key}")
@@ -80,6 +118,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("serve", help="run the server").set_defaults(func=cmd_serve)
     sub.add_parser("migrate", help="apply database migrations").set_defaults(func=cmd_migrate)
     sub.add_parser("gen-key", help="generate a new API key and its hash").set_defaults(func=cmd_gen_key)
+    backup = sub.add_parser("backup", help="write a consistent copy of the database")
+    backup.add_argument("target", help="file to write, e.g. /root/mystrom-backup.db")
+    backup.set_defaults(func=cmd_backup)
+    sub.add_parser("report", help="send the weekly consumption report now").set_defaults(func=cmd_report)
     sub.add_parser("hash-key", help="print the SHA-256 of a key read from stdin").set_defaults(func=cmd_hash_key)
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(levelname)s %(name)s: %(message)s")

@@ -19,6 +19,7 @@ Android-App ──HTTPS──> Cloudflare Tunnel ──HTTP──> myStrom-Serve
 - Zeitpläne nach Uhrzeit oder nach Sonnenaufgang/Sonnenuntergang (mit Verschiebung, z. B. «30 Minuten vor Sonnenuntergang»), Timer («Ausschalten in 30 Minuten») und automatisches Ausschalten nach einer festen Zeit
 - Regeln mit Benachrichtigung über ntfy: Gerät fertig (z. B. Waschmaschine), Leistung zu hoch, Temperatur zu hoch, Gerät im Standby (z. B. Fernseher ausschalten), Gerät offline und wieder online
 - Ereignisprotokoll mit Quelle (App, Zeitplan, Timer, Regel, Taste am Gerät)
+- Auf Wunsch ein Wochenbericht über ntfy mit Verbrauch pro Gerät
 - Zwei Widgets für den Startbildschirm und eine Kachel für die Schnelleinstellungen
 - Verlauf als CSV exportieren, Reihenfolge der Geräte frei wählbar
 
@@ -158,7 +159,7 @@ Server und App müssen nicht gleichzeitig aktualisiert werden. Die App fragt bei
 | Server | Neu |
 |---|---|
 | 0.1.0 | Erste Version |
-| 0.2.0 | Sonnenaufgang/-untergang in Zeitplänen, Regel «Standby-Aus», Meldung «wieder online», Verbrauch aller Geräte in einer Anfrage, strengere Sicherheit (siehe `git log`) |
+| 0.2.0 | Sonnenaufgang/-untergang in Zeitplänen, Regel «Standby-Aus», Meldung «wieder online», Wochenbericht, `backup`-Befehl, Verbrauch aller Geräte in einer Anfrage, strengere Sicherheit und Fehlerbehebungen (siehe `git log`) |
 
 | App | Neu |
 |---|---|

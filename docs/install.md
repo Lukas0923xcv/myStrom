@@ -131,10 +131,10 @@ Konfiguration und Datenbank bleiben dabei erhalten; eine spätere Installation �
 
 ## Sicherung
 
-Für eine Sicherung im laufenden Betrieb die SQLite-Backup-Funktion verwenden, nicht `cp` (wegen der WAL-Datei):
+Für eine Sicherung im laufenden Betrieb nicht `cp` verwenden (wegen der WAL-Datei), sondern ab 0.2:
 
 ```bash
-runuser -u mystrom -- /opt/mystrom-server/venv/bin/python -c "import sqlite3; s=sqlite3.connect('/var/lib/mystrom-server/mystrom.db'); d=sqlite3.connect('/root/mystrom-backup.db'); s.backup(d)"
+/opt/mystrom-server/venv/bin/mystrom-server --config /etc/mystrom-server/config.toml backup /root/mystrom-backup.db
 ```
 
 Alternativ sichert ein Proxmox-Backup des ganzen Containers auch die Datenbank.

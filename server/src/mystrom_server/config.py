@@ -67,6 +67,13 @@ class LocationSection(BaseModel):
         return v
 
 
+class ReportSection(BaseModel):
+    weekly: bool = False
+    weekday: int = Field(7, ge=1, le=7)
+    time: str = Field("19:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    price_rp_per_kwh: float = Field(0, ge=0)
+
+
 class NtfySection(BaseModel):
     url: str = ""
     topic: str = ""
@@ -85,6 +92,7 @@ class Settings(BaseModel):
     auth: AuthSection = AuthSection()
     location: LocationSection = LocationSection()
     ntfy: NtfySection = NtfySection()
+    report: ReportSection = ReportSection()
 
     @property
     def tz(self) -> ZoneInfo:

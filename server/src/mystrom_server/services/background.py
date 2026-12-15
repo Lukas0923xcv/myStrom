@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from ..clock import Clock
 from .rollup import Rollup
 from .rules import RuleService
+from .report import WeeklyReport
 from .schedules import ScheduleService, next_run
 from .timers import TimerService
 
@@ -29,6 +30,7 @@ class Background:
         timers: TimerService,
         rules: RuleService,
         rollup: Rollup,
+        report: WeeklyReport | None = None,
     ) -> None:
         self.clock = clock
         self.tz = tz
@@ -36,6 +38,7 @@ class Background:
         self.timers = timers
         self.rules = rules
         self.rollup = rollup
+        self.report = report
         self._tasks: list[asyncio.Task[None]] = []
 
     async def tick(self) -> None:
@@ -58,6 +61,10 @@ class Background:
                 self._loop(self.rollup.maintenance, self._until_maintenance, initial=True), name="maintenance"
             ),
         ]
+        if self.report is not None and self.report.enabled:
+            self._tasks.append(asyncio.create_task(
+                self._loop(self.report.send, self.report.seconds_until_next, initial=True), name="weekly-report",
+            ))
 
     async def stop(self) -> None:
         for t in self._tasks:
