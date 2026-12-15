@@ -38,8 +38,9 @@ class GroupsViewModel @Inject constructor(private val repository: MyStromReposit
         l.copy(groups = g, scenes = s)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupsState())
 
-    fun refresh() {
-        local.update { it.copy(refreshing = true) }
+    /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
+    fun refresh(userInitiated: Boolean = false) {
+        if (userInitiated) local.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             val error = runCatching {
                 repository.refreshGroups()

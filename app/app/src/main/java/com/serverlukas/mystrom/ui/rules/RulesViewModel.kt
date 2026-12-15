@@ -44,8 +44,9 @@ class RulesViewModel @Inject constructor(private val repository: MyStromReposito
     val state: StateFlow<RulesState> = combine(local, repository.devices) { l, d -> l.copy(devices = d.orEmpty()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RulesState())
 
-    fun refresh() {
-        local.update { it.copy(refreshing = true) }
+    /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
+    fun refresh(userInitiated: Boolean = false) {
+        if (userInitiated) local.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             runCatching {
                 if (repository.devices.value == null) repository.refreshDevices()

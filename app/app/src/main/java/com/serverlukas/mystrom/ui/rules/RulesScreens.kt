@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,13 +77,20 @@ fun RulesScreen(onEditRule: (Int) -> Unit, contentPadding: PaddingValues, vm: Ru
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.rules_title)) }) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { onEditRule(0) }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text(stringResource(R.string.rule_new)) })
+            val label = stringResource(R.string.rule_new)
+            ExtendedFloatingActionButton(
+                onClick = { onEditRule(0) },
+                icon = { Icon(Icons.Outlined.Add, null) },
+                text = { Text(label) },
+                // Material hides the label from accessibility services; name the button explicitly.
+                modifier = Modifier.semantics { contentDescription = label },
+            )
         },
         snackbarHost = { SnackbarHost(snackbar) },
         modifier = Modifier.padding(contentPadding),
     ) { padding ->
         val rules = s.rules
-        PullToRefreshBox(s.refreshing && rules != null, vm::refresh, Modifier.fillMaxSize().padding(padding)) {
+        PullToRefreshBox(s.refreshing && rules != null, { vm.refresh(userInitiated = true) }, Modifier.fillMaxSize().padding(padding)) {
             when {
                 rules == null && s.error != null -> ErrorState(s.error!!, vm::refresh)
                 rules == null -> LoadingBox()

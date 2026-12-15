@@ -11,12 +11,20 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Encrypts the API key before it is written to DataStore. */
+interface KeyCipher {
+    fun encrypt(plain: String): String
+
+    /** Null if the blob cannot be decrypted, e.g. after a restore to another device. */
+    fun decrypt(blob: String): String?
+}
+
 /**
- * Encrypts the API key with an AES key that never leaves the Android Keystore.
- * DataStore only ever sees the ciphertext.
+ * AES-GCM with a key that never leaves the Android Keystore. DataStore only
+ * ever sees the ciphertext.
  */
 @Singleton
-class KeyCipher @Inject constructor() {
+class KeystoreKeyCipher @Inject constructor() : KeyCipher {
     private val alias = "mystrom_api_key"
 
     private fun secretKey(): SecretKey {
@@ -33,15 +41,14 @@ class KeyCipher @Inject constructor() {
         return generator.generateKey()
     }
 
-    fun encrypt(plain: String): String {
+    override fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
         val out = cipher.iv + cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         return Base64.encodeToString(out, Base64.NO_WRAP)
     }
 
-    /** Null if the blob cannot be decrypted, e.g. after a backup restore to another device. */
-    fun decrypt(blob: String): String? = try {
+    override fun decrypt(blob: String): String? = try {
         val bytes = Base64.decode(blob, Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, bytes, 0, IV_LENGTH))

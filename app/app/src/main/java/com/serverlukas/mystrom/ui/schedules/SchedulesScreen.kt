@@ -34,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,8 +75,11 @@ fun SchedulesScreen(
             )
         },
         floatingActionButton = {
+            val label = stringResource(R.string.schedule_new)
             ExtendedFloatingActionButton(
                 onClick = { onEditSchedule(0) },
+                // Material hides the label from accessibility services; name the button explicitly.
+                modifier = Modifier.semantics { contentDescription = label },
                 icon = { Icon(Icons.Outlined.Add, null) },
                 text = { Text(stringResource(R.string.schedule_new)) },
             )
@@ -83,7 +88,7 @@ fun SchedulesScreen(
         modifier = Modifier.padding(contentPadding),
     ) { padding ->
         val schedules = s.schedules
-        PullToRefreshBox(s.refreshing && schedules != null, vm::refresh, Modifier.fillMaxSize().padding(padding)) {
+        PullToRefreshBox(s.refreshing && schedules != null, { vm.refresh(userInitiated = true) }, Modifier.fillMaxSize().padding(padding)) {
             when {
                 schedules == null && s.error != null -> ErrorState(s.error!!, vm::refresh)
                 schedules == null -> LoadingBox()
@@ -127,7 +132,8 @@ private fun TimerItem(timer: TimerOut, names: Names, onCancel: (TimerOut) -> Uni
     val target = names.of(timer.targetType.value, timer.targetId) ?: stringResource(R.string.unknown_target)
     val kind = stringResource(if (timer.kind == TimerOut.Kind.AUTO_OFF) R.string.timer_kind_auto_off else R.string.timer_kind_oneshot)
     ListItem(
-        headlineContent = { Text(stringResource(R.string.timer_summary, target, actionLabel(timer.action.value), Fmt.time(timer.dueAt))) },
+        // Timers can run past midnight, so say which day ("Morgen, 00:03").
+        headlineContent = { Text(stringResource(R.string.timer_summary, target, actionLabel(timer.action.value), dateTime(timer.dueAt))) },
         supportingContent = { Text(kind) },
         trailingContent = { IconButton(onClick = { onCancel(timer) }) { Icon(Icons.Outlined.Close, stringResource(R.string.cd_cancel_timer)) } },
     )

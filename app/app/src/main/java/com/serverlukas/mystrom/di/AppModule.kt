@@ -5,6 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.serverlukas.mystrom.data.KeyCipher
+import com.serverlukas.mystrom.data.KeystoreKeyCipher
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,6 +22,13 @@ import javax.inject.Singleton
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class AppScope
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class CryptoModule {
+    @Binds
+    abstract fun keyCipher(impl: KeystoreKeyCipher): KeyCipher
+}
 
 @Module
 @InstallIn(SingletonComponent::class)

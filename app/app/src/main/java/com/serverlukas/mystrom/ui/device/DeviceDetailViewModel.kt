@@ -24,6 +24,7 @@ import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.nav.DeviceRoute
 import com.serverlukas.mystrom.ui.overview.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -86,7 +87,7 @@ class DeviceDetailViewModel @Inject constructor(
             live.deviceUpdates.filter { it.id == deviceId }.collect { addLivePoint(it) }
         }
         // Totals and timers change on the server without an SSE message of their own.
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.Default) {
             while (isActive) {
                 delay(60_000)
                 loadExtras()
@@ -94,8 +95,9 @@ class DeviceDetailViewModel @Inject constructor(
         }
     }
 
-    fun refresh() {
-        local.update { it.copy(refreshing = true) }
+    /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
+    fun refresh(userInitiated: Boolean = false) {
+        if (userInitiated) local.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             runCatching { repository.getDevice(deviceId) }
                 .onSuccess { d -> local.update { it.copy(device = d, loadError = null) } }

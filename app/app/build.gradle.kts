@@ -107,6 +107,15 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric renders the real Compose screens on the JVM.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.systemProperty("robolectric.graphicsMode", "NATIVE")
+            test.systemProperty("roborazzi.test.record", "true")
+            listOf("MYSTROM_PYTHON", "MYSTROM_SERVER_DIR").forEach { key ->
+                System.getenv(key)?.let { test.environment(key, it) }
+            }
+        }
     }
 }
 
@@ -151,4 +160,14 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.hilt.android.testing)
+    kspTest(libs.hilt.compiler)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

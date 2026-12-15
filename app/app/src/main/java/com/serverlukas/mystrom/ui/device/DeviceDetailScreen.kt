@@ -125,7 +125,7 @@ fun DeviceDetailScreen(
         val device = s.device
         PullToRefreshBox(
             isRefreshing = s.refreshing && device != null,
-            onRefresh = vm::refresh,
+            onRefresh = { vm.refresh(userInitiated = true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             when {
@@ -147,6 +147,7 @@ private fun DetailContent(s: DetailState, device: DeviceOut, vm: DeviceDetailVie
         }
         item { HistorySection(s.history, vm::setRange, vm::shiftPeriod) }
         item { SectionTitle(stringResource(R.string.detail_timers)) }
+        if (s.timers.isEmpty()) item { EmptyHint(stringResource(R.string.timer_none)) }
         items(s.timers, key = { "t${it.id}" }) { TimerRow(it, vm::cancelTimer) }
         item { QuickTimers(device, vm::switchOffIn) }
         if (links.onSchedule != null) {
@@ -316,7 +317,7 @@ private fun periodLabel(h: HistoryUi): String = when (h.range) {
 private fun TimerRow(timer: TimerOut, onCancel: (TimerOut) -> Unit) {
     val kind = stringResource(if (timer.kind == TimerOut.Kind.AUTO_OFF) R.string.timer_kind_auto_off else R.string.timer_kind_oneshot)
     ListItem(
-        headlineContent = { Text(stringResource(R.string.timer_due, kind, Fmt.time(timer.dueAt))) },
+        headlineContent = { Text(stringResource(R.string.timer_due, kind, dateTime(timer.dueAt))) },
         trailingContent = {
             IconButton(onClick = { onCancel(timer) }) { Icon(Icons.Outlined.Close, stringResource(R.string.cd_cancel_timer)) }
         },

@@ -106,7 +106,7 @@ fun OverviewScreen(
         val devices = s.devices
         PullToRefreshBox(
             isRefreshing = s.refreshing && devices != null,
-            onRefresh = vm::refresh,
+            onRefresh = { vm.refresh(userInitiated = true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             when {

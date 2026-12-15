@@ -86,7 +86,14 @@ fun ScheduleEditScreen(onBack: () -> Unit, vm: ScheduleEditViewModel = hiltViewM
                 "group" -> s.names.groups.map { it.id to it.name }
                 else -> s.names.scenes.map { it.id to it.name }
             }
-            SelectField(stringResource(R.string.schedule_target), options, s.targetId, { v -> vm.update { it.copy(targetId = v) } })
+            val targetLabel = stringResource(
+                when (s.targetType) {
+                    "device" -> R.string.target_device
+                    "group" -> R.string.target_group
+                    else -> R.string.target_scene
+                },
+            )
+            SelectField(targetLabel, options, s.targetId, { v -> vm.update { it.copy(targetId = v) } })
             SelectField(
                 stringResource(R.string.schedule_action),
                 actionsFor(s.targetType).map { it to actionLabel(it) },

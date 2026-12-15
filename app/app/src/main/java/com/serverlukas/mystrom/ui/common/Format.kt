@@ -30,7 +30,8 @@ object Fmt {
 
     fun watts(res: Resources, w: Double?): String {
         if (w == null) return "–"
-        val decimals = if (w < 10) 1 else 0
+        // "0.0 W" reads like a measurement error; an idle plug simply uses 0 W.
+        val decimals = if (w < 10 && w != 0.0) 1 else 0
         return res.getString(R.string.fmt_watts, number(w, decimals))
     }
 

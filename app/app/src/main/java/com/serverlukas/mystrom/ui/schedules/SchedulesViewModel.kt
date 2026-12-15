@@ -16,6 +16,7 @@ import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.common.Names
 import com.serverlukas.mystrom.ui.overview.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,8 +62,9 @@ class SchedulesViewModel @Inject constructor(
         }
     }
 
-    fun refresh() {
-        local.update { it.copy(refreshing = true) }
+    /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
+    fun refresh(userInitiated: Boolean = false) {
+        if (userInitiated) local.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             val result = runCatching {
                 if (repository.devices.value == null) repository.refreshDevices()
@@ -84,7 +86,8 @@ class SchedulesViewModel @Inject constructor(
     private fun reloadWhenDue(timers: List<TimerOut>) {
         dueJob?.cancel()
         val next = timers.minOfOrNull { it.dueAt.toInstant().toEpochMilli() } ?: return
-        dueJob = viewModelScope.launch {
+        // Waiting needs no main thread; refresh() hops back through viewModelScope.
+        dueJob = viewModelScope.launch(Dispatchers.Default) {
             delay((next - System.currentTimeMillis()).coerceAtLeast(0) + 3_000)
             refresh()
         }

@@ -71,9 +71,10 @@ class EventsViewModel @Inject constructor(
         refresh()
     }
 
-    fun refresh() {
+    /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
+    fun refresh(userInitiated: Boolean = false) {
         loadJob?.cancel()
-        local.update { it.copy(refreshing = true) }
+        if (userInitiated) local.update { it.copy(refreshing = true) }
         loadJob = viewModelScope.launch {
             val s = local.value
             runCatching {

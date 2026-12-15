@@ -95,7 +95,7 @@ fun EventsScreen(contentPadding: PaddingValues, vm: EventsViewModel = hiltViewMo
         topBar = { TopAppBar(title = { Text(stringResource(R.string.events_title)) }) },
         modifier = Modifier.padding(contentPadding),
     ) { padding ->
-        PullToRefreshBox(s.refreshing && s.items != null, vm::refresh, Modifier.fillMaxSize().padding(padding)) {
+        PullToRefreshBox(s.refreshing && s.items != null, { vm.refresh(userInitiated = true) }, Modifier.fillMaxSize().padding(padding)) {
             val items = s.items
             val listState = rememberLazyListState()
             val nearEnd by remember {
@@ -144,10 +144,10 @@ private fun Filters(s: EventsState, vm: EventsViewModel) {
 
 @Composable
 private fun EventRow(e: EventOut) {
-    val type = eventTypeLabel(e.type)?.let { stringResource(it) } ?: e.type
+    // The message already says what happened; the second line adds when and who.
     ListItem(
         leadingContent = { Icon(eventIcon(e.type), null) },
         headlineContent = { Text(e.message) },
-        supportingContent = { Text("${dateTime(e.ts)} · $type · ${stringResource(sourceLabel(e.source))}") },
+        supportingContent = { Text("${dateTime(e.ts)} · ${stringResource(sourceLabel(e.source))}") },
     )
 }

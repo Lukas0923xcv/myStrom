@@ -59,7 +59,7 @@ fun GroupsScreen(
     ) { padding ->
         val groups = s.groups
         val scenes = s.scenes
-        PullToRefreshBox(s.refreshing && groups != null, vm::refresh, Modifier.fillMaxSize().padding(padding)) {
+        PullToRefreshBox(s.refreshing && groups != null, { vm.refresh(userInitiated = true) }, Modifier.fillMaxSize().padding(padding)) {
             when {
                 groups == null && s.error != null -> ErrorState(s.error!!, vm::refresh)
                 groups == null || scenes == null -> LoadingBox()

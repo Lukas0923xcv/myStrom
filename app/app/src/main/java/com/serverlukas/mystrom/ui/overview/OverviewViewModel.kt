@@ -63,8 +63,9 @@ class OverviewViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewState())
 
-    fun refresh() {
-        local.update { it.copy(refreshing = true) }
+    /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
+    fun refresh(userInitiated: Boolean = false) {
+        if (userInitiated) local.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             val devices = async { runCatching { repository.refreshDevices() } }
             val groups = async { runCatching { repository.refreshGroups() } }
