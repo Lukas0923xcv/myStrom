@@ -49,6 +49,8 @@ jobs:
         run: |
           python -m venv /tmp/server-venv
           /tmp/server-venv/bin/pip install ./server
+      - name: Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/ci/central-mirror.init.gradle.kts ~/.gradle/init.d/
       - name: Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -92,6 +94,8 @@ jobs:
           git worktree add /tmp/server-0.1 4c13a11
           python -m venv /tmp/server-0.1-venv
           /tmp/server-0.1-venv/bin/pip install /tmp/server-0.1/server
+      - name: Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/ci/central-mirror.init.gradle.kts ~/.gradle/init.d/
       - name: Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
