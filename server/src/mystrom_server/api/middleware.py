@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # Requests are tiny JSON documents; anything large is not from the app.
@@ -27,13 +28,22 @@ class SecurityHeadersMiddleware:
         headers = dict(scope.get("headers") or [])
         length = headers.get(b"content-length")
         if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
-            body = json.dumps(
-                {"error": {"code": "payload_too_large", "message": "request body too large", "details": None}}
-            ).encode()
-            await send({"type": "http.response.start", "status": 413,
-                        "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
-            await send({"type": "http.response.body", "body": body})
+            await _reject(send)
             return
+
+        received = 0
+
+        async def limited_receive() -> Message:
+            # Chunked uploads carry no Content-Length; count what arrives instead.
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > MAX_BODY_BYTES:
+                    # FastAPI turns other errors while reading the body into a
+                    # generic 400; an HTTPException keeps the status.
+                    raise HTTPException(413, "request body too large")
+            return message
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -45,4 +55,13 @@ class SecurityHeadersMiddleware:
                 message = {**message, "headers": list(message.get("headers", [])) + extra}
             await send(message)
 
-        await self.app(scope, receive, send_with_headers)
+        await self.app(scope, limited_receive, send_with_headers)
+
+
+async def _reject(send: Send) -> None:
+    body = json.dumps(
+        {"error": {"code": "payload_too_large", "message": "request body too large", "details": None}}
+    ).encode()
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})

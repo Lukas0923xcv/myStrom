@@ -18,6 +18,9 @@ from .repository import DeviceRecord, DeviceRepository
 
 log = logging.getLogger(__name__)
 
+# A spoofed or chatty announcement is checked against the plug at most this often.
+ANNOUNCE_RECHECK_S = 300
+
 
 class DeviceService:
     """Adding, changing and removing plugs."""
@@ -30,6 +33,7 @@ class DeviceService:
         self.poller = poller
         self.events = events
         self.clock = clock
+        self._announce_checks: dict[str, int] = {}
 
     async def _probe(self, host: str, port: int, token: str | None, label: str) -> tuple[DeviceInfo, Reading]:
         driver = self.poller.make_driver(host, port, token, None)
@@ -84,9 +88,9 @@ class DeviceService:
             raise AppError(409, "device_exists", f"a device with MAC {info.mac} is already added") from e
         dev = await self.repo.get(device_id)
         assert dev is not None
-        dev = await self.poller.apply_reading(dev, reading)
+        added = await self.poller.apply_reading(dev, reading)
         self.poller.device_added(device_id)
-        return dev
+        return added or dev
 
     async def update(self, device_id: int, patch: DevicePatch) -> DeviceRecord:
         dev = await self.repo.get(device_id)
@@ -143,11 +147,32 @@ class DeviceService:
             )
 
     async def on_announce(self, ann: Announcement) -> None:
-        """Follow DHCP changes: a known MAC announcing from a new IP."""
-        dev = await self.repo.get_by_mac(ann.mac)
-        if dev is None or dev.host == ann.host or dev.port != 80:
-            return
+        """Follow DHCP changes: a known MAC announcing from a new IP.
+
+        Announcements are unauthenticated UDP; anyone on the LAN can send one
+        with a known MAC. The new address is only accepted after the device
+        there answers with that MAC (and accepts the plug token), otherwise
+        readings and the token would go to an impostor.
+        """
         now = int(self.clock.now())
+        last = self._announce_checks.get(ann.mac)
+        if last is not None and now - last < ANNOUNCE_RECHECK_S:
+            return
+        dev = await self.repo.get_by_mac(ann.mac)
+        if dev is None or dev.host == ann.host:
+            return
+        self._announce_checks[ann.mac] = now
+        if len(self._announce_checks) > 1000:
+            self._announce_checks = {m: t for m, t in self._announce_checks.items() if now - t < ANNOUNCE_RECHECK_S}
+        try:
+            info = await self.poller.make_driver(ann.host, dev.port, dev.token, dev.type_code).probe()
+            await self.poller.make_driver(ann.host, dev.port, dev.token, dev.type_code).read()
+        except DeviceError as e:
+            log.warning("ignoring announcement of %s from %s: %s", dev.mac, ann.host, e)
+            return
+        if info.mac != dev.mac:
+            log.warning("ignoring announcement of %s from %s: device there is %s", dev.mac, ann.host, info.mac)
+            return
         async with self.db.transaction() as conn:
             await self.repo.update_device(conn, dev.id, {"host": ann.host}, now)
             await self.events.log(

@@ -40,6 +40,11 @@ class FailedAuthLimiter:
         now = self.clock.now()
         if len(self._failures) >= self.MAX_TRACKED and ip not in self._failures:
             self._prune(now)
+            if len(self._failures) >= self.MAX_TRACKED:
+                # All entries are fresh (a spread-out attack): forget the oldest half.
+                oldest = sorted(self._failures, key=lambda k: self._failures[k][-1] if self._failures[k] else 0)
+                for k in oldest[: self.MAX_TRACKED // 2]:
+                    del self._failures[k]
         q = self._failures.setdefault(ip, deque())
         q.append(now)
         while q and q[0] < now - self.window_s:

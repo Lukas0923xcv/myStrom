@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -25,6 +26,18 @@ log = logging.getLogger(__name__)
 ReadingListener = Callable[[DeviceRecord, DeviceRecord, Reading], Awaitable[None]]
 # Called after every state change of online/offline with (previous, current).
 StateListener = Callable[[DeviceRecord, DeviceRecord], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class Applied:
+    """A stored change, waiting for its SSE message and listeners."""
+
+    prev: DeviceRecord
+    new: DeviceRecord
+    reading: Reading | None
+    relay_changed: bool
+    state_changed: bool
+    publish: bool = True
 
 
 def switch_message(name: str, relay: bool) -> str:
@@ -117,20 +130,32 @@ class Poller:
     # -- one poll --------------------------------------------------------
 
     async def poll(self, device_id: int) -> DeviceRecord | None:
-        dev = await self.repo.get(device_id)
-        if dev is None:
-            return None
-        driver = self.driver_for(dev)
+        # The record is read inside the per-plug lock: a switch command that
+        # finished while this poll waited must be the baseline, or relay
+        # changes are logged twice or not at all.
         async with self.locks[device_id]:
+            dev = await self.repo.get(device_id)
+            if dev is None:
+                return None
             try:
-                reading = await driver.read()
+                reading = await self.driver_for(dev).read()
             except DeviceError as e:
                 log.debug("poll %s (%s) failed: %s", dev.name, dev.host, e)
-                return await self.apply_failure(dev)
-        return await self.apply_reading(dev, reading)
+                applied = await self.store_failure(device_id)
+            else:
+                applied = await self.store_reading(device_id, reading)
+        # Listeners run outside the lock: a rule may switch this very plug.
+        return await self.finish(applied)
 
-    async def apply_reading(self, dev: DeviceRecord, reading: Reading, source: str = "device") -> DeviceRecord:
-        """Store a successful reading. `source` is who caused a relay change, if any."""
+    async def apply_reading(self, dev: DeviceRecord, reading: Reading, source: str = "device") -> DeviceRecord | None:
+        """Store and announce a reading for a device nobody else is switching (e.g. just added)."""
+        return await self.finish(await self.store_reading(dev.id, reading, source))
+
+    async def store_reading(self, device_id: int, reading: Reading, source: str = "device") -> Applied | None:
+        """Write a successful reading. `source` is who caused a relay change, if any."""
+        dev = await self.repo.get(device_id)
+        if dev is None:
+            return None  # deleted meanwhile
         ts = int(self.clock.now())
         energy = advance(
             dev.energy_state(),
@@ -183,18 +208,16 @@ class Poller:
                     data={"relay": reading.relay},
                     conn=conn,
                 )
-
         new = await self.repo.get(dev.id)
-        assert new is not None
-        self._publish(new)
-        if dev.relay != reading.relay:
-            await self._notify(self.relay_listeners, dev, new)
-        await self._notify(self.reading_listeners, dev, new, reading)
-        if dev.online is False:
-            await self._notify(self.state_listeners, dev, new)
-        return new
+        if new is None:
+            return None
+        return Applied(prev=dev, new=new, reading=reading,
+                       relay_changed=dev.relay != reading.relay, state_changed=dev.online is False)
 
-    async def apply_failure(self, dev: DeviceRecord) -> DeviceRecord:
+    async def store_failure(self, device_id: int) -> Applied | None:
+        dev = await self.repo.get(device_id)
+        if dev is None:
+            return None
         failures = dev.consecutive_failures + 1
         goes_offline = failures >= self.settings.polling.offline_after_failures and dev.online is not False
         async with self.db.transaction() as conn:
@@ -213,14 +236,16 @@ class Poller:
                     conn=conn,
                 )
         new = await self.repo.get(dev.id)
-        assert new is not None
-        if goes_offline:
-            self._publish(new)
-            await self._notify(self.state_listeners, dev, new)
-        return new
+        if new is None:
+            return None
+        return Applied(prev=dev, new=new, reading=None, relay_changed=False,
+                       state_changed=goes_offline, publish=goes_offline)
 
-    async def apply_relay_only(self, dev: DeviceRecord, relay: bool, source: str) -> DeviceRecord:
+    async def store_relay_only(self, device_id: int, relay: bool, source: str) -> Applied | None:
         """Used when a switch command worked but the follow-up /report did not."""
+        dev = await self.repo.get(device_id)
+        if dev is None:
+            return None
         ts = int(self.clock.now())
         changed = dev.relay != relay
         async with self.db.transaction() as conn:
@@ -236,11 +261,23 @@ class Poller:
                     device_id=dev.id, data={"relay": relay}, conn=conn,
                 )
         new = await self.repo.get(dev.id)
-        assert new is not None
-        self._publish(new)
-        if changed:
-            await self._notify(self.relay_listeners, dev, new)
-        return new
+        if new is None:
+            return None
+        return Applied(prev=dev, new=new, reading=None, relay_changed=changed, state_changed=False)
+
+    async def finish(self, applied: Applied | None) -> DeviceRecord | None:
+        """Publish and run listeners; call without holding the device lock."""
+        if applied is None:
+            return None
+        if applied.publish:
+            self._publish(applied.new)
+        if applied.relay_changed:
+            await self._notify(self.relay_listeners, applied.prev, applied.new)
+        if applied.reading is not None:
+            await self._notify(self.reading_listeners, applied.prev, applied.new, applied.reading)
+        if applied.state_changed:
+            await self._notify(self.state_listeners, applied.prev, applied.new)
+        return applied.new
 
     def _publish(self, dev: DeviceRecord) -> None:
         self.bus.publish("device_state", dev.to_out(self.settings.tz).model_dump(mode="json"))

@@ -191,24 +191,31 @@ class ScheduleService:
             (int(now),),
         )
         for row in rows:
-            label = row["name"] or f"Zeitplan {row['id']}"
-            if now - row["next_run_at"] > MISSED_AFTER_S:
+            try:
+                await self._run_one(row, now)
+            except Exception:
+                # One broken schedule must not block the others or re-run every second.
+                log.exception("schedule %s failed", row["id"])
+
+    async def _run_one(self, row, now: float) -> None:
+        label = row["name"] or f"Zeitplan {row['id']}"
+        # Advance first: if the action fails in an unexpected way, the
+        # schedule still runs once, not on every tick until it counts as missed.
+        nxt = self._next(now, row["trigger"], row["time_local"], row["offset_minutes"], row["weekdays"])
+        missed = now - row["next_run_at"] > MISSED_AFTER_S
+        await self.db.execute(
+            "UPDATE schedules SET next_run_at = ?, last_run_at = ? WHERE id = ?",
+            (nxt, row["last_run_at"] if missed else int(now), row["id"]),
+        )
+        if missed:
+            await self.events.log(
+                "schedule_missed", "schedule", f"{label}: verpasst (Server war nicht erreichbar)",
+                data={"schedule_id": row["id"], "due_at": row["next_run_at"]},
+            )
+        else:
+            error = await self.runner.run(row["target_type"], row["target_id"], row["action"], "schedule")
+            if error:
                 await self.events.log(
-                    "schedule_missed", "schedule", f"{label}: verpasst (Server war nicht erreichbar)",
-                    data={"schedule_id": row["id"], "due_at": row["next_run_at"]},
-                )
-                last_run = row["last_run_at"]
-            else:
-                error = await self.runner.run(row["target_type"], row["target_id"], row["action"], "schedule")
-                if error:
-                    await self.events.log(
-                        "schedule_failed", "schedule", f"{label}: fehlgeschlagen ({error})",
-                        data={"schedule_id": row["id"], "error": error},
-                    )
-                last_run = int(now)
-            nxt = self._next(now, row["trigger"], row["time_local"], row["offset_minutes"], row["weekdays"])
-            async with self.db.transaction() as conn:
-                await conn.execute(
-                    "UPDATE schedules SET next_run_at = ?, last_run_at = ? WHERE id = ?",
-                    (nxt, last_run, row["id"]),
+                    "schedule_failed", "schedule", f"{label}: fehlgeschlagen ({error})",
+                    data={"schedule_id": row["id"], "error": error},
                 )

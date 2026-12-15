@@ -96,16 +96,31 @@ async def test_state_changes_are_published(harness, plug):
     assert "event" in [m.kind for m in kinds]
 
 
-async def test_discovery_updates_changed_ip(harness, plug):
+async def test_discovery_follows_verified_ip_change(harness, plug):
     dev = await add_plug(harness, plug)
-    # Only port-80 devices follow announcements; simulate one.
+    # The plug got a new address from DHCP; the server still has the old one.
     async with harness.ctx.db.transaction() as conn:
-        await conn.execute("UPDATE devices SET port = 80 WHERE id = ?", (dev["id"],))
-    await harness.ctx.devices.on_announce(Announcement(plug.mac, "192.168.1.99", 106, harness.clock.now()))
+        await conn.execute("UPDATE devices SET host = '127.0.0.9' WHERE id = ?", (dev["id"],))
+    await harness.ctx.devices.on_announce(Announcement(plug.mac, plug.host, 106, harness.clock.now()))
     rec = await harness.ctx.repo.get(dev["id"])
-    assert rec.host == "192.168.1.99"
+    assert rec.host == plug.host
     row = await harness.ctx.db.fetchone("SELECT data FROM events WHERE type = 'device_host_changed'")
-    assert json.loads(row["data"]) == {"old": plug.host, "new": "192.168.1.99"}
+    assert json.loads(row["data"]) == {"old": "127.0.0.9", "new": plug.host}
+
+
+async def test_spoofed_announcement_is_ignored(harness, plug):
+    dev = await add_plug(harness, plug)
+    # Unreachable address: nothing answers with this MAC there.
+    await harness.ctx.devices.on_announce(Announcement(plug.mac, "10.66.66.66", 106, harness.clock.now()))
+    assert (await harness.ctx.repo.get(dev["id"])).host == plug.host
+    # Reachable, but a different plug answers: still ignored.
+    async with FakePlug(port=0) as other:
+        async with harness.ctx.db.transaction() as conn:
+            await conn.execute("UPDATE devices SET port = ? WHERE id = ?", (other.port, dev["id"]))
+        harness.clock.advance(301)
+        await harness.ctx.devices.on_announce(Announcement(plug.mac, other.host, 106, harness.clock.now()))
+    rec = await harness.ctx.repo.get(dev["id"])
+    assert rec.host == plug.host
 
 
 async def test_background_loop_polls(settings, clock, plug):

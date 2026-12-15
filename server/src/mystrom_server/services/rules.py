@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 from ..clock import Clock
 from ..db import Database
 from ..devices.base import Reading
+from pydantic import ValidationError
+
 from ..errors import AppError, not_found
 from ..schemas import RuleIn, RuleOut, RulePatch
 from ..timeutil import to_local
@@ -116,7 +118,16 @@ class RuleService:
     async def update(self, rule_id: int, patch: RulePatch) -> RuleOut:
         cur = await self.get(rule_id)
         base = cur.model_dump(exclude={"id", "status", "last_triggered_at"})
-        merged = RuleIn(**{**base, **patch.model_dump(exclude_unset=True)})
+        # Generated clients often send null for every field they leave alone;
+        # for the non-nullable settings null means "unchanged".
+        changes = {
+            k: v for k, v in patch.model_dump(exclude_unset=True).items()
+            if v is not None or k in ("power_above_w", "power_below_w", "duration_minutes", "temperature_above_c")
+        }
+        try:
+            merged = RuleIn(**{**base, **changes})
+        except ValidationError as e:
+            raise AppError(422, "invalid_rule", "rule is not valid", {"errors": e.errors(include_url=False, include_input=False)}) from e
         validate_rule(merged)
         params_changed = any(getattr(merged, f) != getattr(cur, f) for f in PARAM_FIELDS)
         async with self.db.transaction() as conn:
@@ -230,12 +241,13 @@ class RuleService:
             x = params["duration_minutes"]
             if dev.online is False and dev.last_seen_at is not None:
                 done = state.get("fired", False)
-                state = {"phase": "offline", "fired": done, "since": dev.last_seen_at}
+                state = {"phase": "offline", "fired": done, "since": dev.last_seen_at,
+                         "notified": state.get("notified", False)}
                 if not done and now - dev.last_seen_at >= x * 60:
                     state["fired"] = True
                     fire = (f"{label}: offline", f"Seit {fmt(x)} Minuten nicht erreichbar.")
             else:
-                if state.get("fired") and params.get("notify_recovery"):
+                if state.get("notified") and params.get("notify_recovery"):
                     minutes = max(1, (now - state.get("since", now)) // 60)
                     await self._recovered(row, dev, label, minutes)
                 state = {"phase": "idle"}
@@ -243,7 +255,11 @@ class RuleService:
         if state != before:
             await self.db.execute("UPDATE rules SET runtime = ? WHERE id = ?", (json.dumps(state), row["id"]))
         if fire is not None:
-            await self._fire(row, dev, *fire, now=now)
+            sent = await self._fire(row, dev, *fire, now=now)
+            if sent and rtype == "offline":
+                # "Wieder online" only follows an offline notice that actually went out.
+                state["notified"] = True
+                await self.db.execute("UPDATE rules SET runtime = ? WHERE id = ?", (json.dumps(state), row["id"]))
 
     async def _recovered(self, row, dev: DeviceRecord, label: str, minutes: int) -> None:
         """Only sent after an offline notice, so it never comes without one; no cooldown."""
@@ -256,11 +272,12 @@ class RuleService:
         if row["notify"]:
             self.notifier.submit(title, message, row["priority"], tags=["rule-offline"])
 
-    async def _fire(self, row, dev: DeviceRecord, title: str, message: str, now: int) -> None:
+    async def _fire(self, row, dev: DeviceRecord, title: str, message: str, now: int) -> bool:
+        """Returns False when the cooldown suppressed it."""
         last = row["last_triggered_at"]
         if last is not None and now - last < row["cooldown_minutes"] * 60:
             log.info("rule %s suppressed by cooldown", row["id"])
-            return
+            return False
         await self.db.execute("UPDATE rules SET last_triggered_at = ? WHERE id = ?", (now, row["id"]))
         switched = False
         if row["switch_off"]:
@@ -277,3 +294,4 @@ class RuleService:
         )
         if row["notify"]:
             self.notifier.submit(title, message, row["priority"], tags=[f"rule-{row['type']}"])
+        return True

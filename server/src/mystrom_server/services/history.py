@@ -9,7 +9,7 @@ from ..errors import AppError
 from ..schemas import EnergyTotalsOut, HistoryOut, HistoryPoint, HistoryTotals
 from . import meta
 from .aggregate import Bucket, bucketize, merge_by
-from .rollup import FIVE_MIN, HOUR, KEY_1H, KEY_5M
+from .rollup import FIVE_MIN, HOUR, KEY_1H, KEY_5M, RAW_RETENTION_S
 
 ALLOWED = {
     "day": ("raw", "5m", "1h"),
@@ -59,8 +59,15 @@ class HistoryService:
         self, device_id: int, range_: str, day: date | None, resolution: str
     ) -> HistoryOut:
         day = day or self.today()
+        if not 2000 <= day.year <= 2200:
+            raise AppError(422, "invalid_date", "date out of range")
         if resolution == "auto":
             resolution = AUTO[range_]
+            # Raw samples are kept for 30 days; older days come from 5-minute aggregates.
+            if resolution == "raw":
+                _, day_end = period_bounds(range_, day, self.tz)
+                if day_end.timestamp() < self.clock.now() - RAW_RETENTION_S + 86400:
+                    resolution = "5m"
         if resolution not in ALLOWED[range_]:
             raise AppError(
                 422, "invalid_resolution",

@@ -62,6 +62,12 @@ class Database:
             async with self.conn.execute(sql, tuple(params)) as cur:
                 return cur.lastrowid or 0
 
+    async def execute_count(self, sql: str, params: Iterable[Any] = ()) -> int:
+        """Run one write statement on its own. Returns the number of changed rows."""
+        async with self._lock:
+            async with self.conn.execute(sql, tuple(params)) as cur:
+                return cur.rowcount
+
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[aiosqlite.Connection]:
         async with self._lock:

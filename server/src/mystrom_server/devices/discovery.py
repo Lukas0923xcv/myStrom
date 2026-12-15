@@ -19,6 +19,7 @@ from ..clock import Clock
 log = logging.getLogger(__name__)
 
 PACKET_LEN = 8
+MAX_SEEN = 256
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,10 @@ class DiscoveryListener:
         if ann is None:
             return
         self.seen[ann.mac] = ann
+        if len(self.seen) > MAX_SEEN:
+            # Random MACs from a flood must not grow memory without bound.
+            for mac, _ in sorted(self.seen.items(), key=lambda kv: kv[1].seen_at)[: len(self.seen) - MAX_SEEN]:
+                del self.seen[mac]
         if self.on_announce is not None:
             task = asyncio.create_task(self._notify(ann))
             self._tasks.add(task)

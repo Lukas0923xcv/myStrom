@@ -76,18 +76,25 @@ class TimerService:
         await self.sync_auto_off(new)
 
     async def sync_auto_off(self, dev: DeviceRecord) -> None:
-        pending = await self.db.fetchone(
-            "SELECT id, due_at FROM timers WHERE kind = 'auto_off' AND status = 'pending' "
-            "AND target_type = 'device' AND target_id = ?",
-            (dev.id,),
-        )
         want = dev.relay and dev.auto_off_minutes and dev.relay_on_since is not None
         due = (dev.relay_on_since + dev.auto_off_minutes * 60) if want else None  # type: ignore[operator]
-        if pending is not None and pending["due_at"] == due:
-            return
+        # Read and replace in one transaction: a settings change and a relay
+        # change arriving together must not leave two auto-off timers behind.
         async with self.db.transaction() as conn:
-            if pending is not None:
-                await conn.execute("UPDATE timers SET status = 'cancelled' WHERE id = ?", (pending["id"],))
+            async with conn.execute(
+                "SELECT id, due_at FROM timers WHERE kind = 'auto_off' AND status = 'pending' "
+                "AND target_type = 'device' AND target_id = ?",
+                (dev.id,),
+            ) as cur:
+                pending = list(await cur.fetchall())
+            now = int(self.clock.now())
+            if len(pending) == 1 and due is not None:
+                existing = pending[0]["due_at"]
+                # Keep it if it is the same timer, or both are overdue anyway.
+                if existing == due or (due <= now and existing <= now):
+                    return
+            for p in pending:
+                await conn.execute("UPDATE timers SET status = 'cancelled' WHERE id = ?", (p["id"],))
             if due is not None:
                 # If auto-off is configured while the plug has been on for
                 # longer already, switch off on the next tick.
@@ -106,22 +113,32 @@ class TimerService:
             "SELECT * FROM timers WHERE status = 'pending' AND due_at <= ? ORDER BY due_at", (int(now),)
         )
         for row in rows:
+            # Each status change only applies to a timer that is still pending:
+            # a cancel that arrived while an earlier timer's plug call was
+            # running must win.
             if now - row["due_at"] > LATE_LIMIT_S:
-                status = "missed"
+                claimed = await self.db.execute_count(
+                    "UPDATE timers SET status = 'missed' WHERE id = ? AND status = 'pending'", (row["id"],)
+                )
+                if not claimed:
+                    continue
                 await self.events.log(
                     "timer_missed", "timer", "Timer verpasst (Server war nicht erreichbar)",
                     device_id=row["target_id"] if row["target_type"] == "device" else None,
                     data={"timer_id": row["id"]},
                 )
-            else:
-                # Mark first, so a slow plug cannot make the next tick run it twice.
-                await self.db.execute("UPDATE timers SET status = 'done' WHERE id = ?", (row["id"],))
-                error = await self.runner.run(row["target_type"], row["target_id"], row["action"], "timer")
-                status = "failed" if error else "done"
-                if error:
-                    await self.events.log(
-                        "timer_failed", "timer", f"Timer fehlgeschlagen ({error})",
-                        device_id=row["target_id"] if row["target_type"] == "device" else None,
-                        data={"timer_id": row["id"], "error": error},
-                    )
-            await self.db.execute("UPDATE timers SET status = ? WHERE id = ?", (status, row["id"]))
+                continue
+            # Claim first, so neither a slow plug nor the next tick can run it twice.
+            claimed = await self.db.execute_count(
+                "UPDATE timers SET status = 'done' WHERE id = ? AND status = 'pending'", (row["id"],)
+            )
+            if not claimed:
+                continue
+            error = await self.runner.run(row["target_type"], row["target_id"], row["action"], "timer")
+            if error:
+                await self.db.execute("UPDATE timers SET status = 'failed' WHERE id = ?", (row["id"],))
+                await self.events.log(
+                    "timer_failed", "timer", f"Timer fehlgeschlagen ({error})",
+                    device_id=row["target_id"] if row["target_type"] == "device" else None,
+                    data={"timer_id": row["id"], "error": error},
+                )

@@ -31,11 +31,12 @@ class ControlService:
         self.locks = locks
 
     async def switch(self, device_id: int, action: Action, source: str) -> DeviceRecord:
-        dev = await self.repo.get(device_id)
-        if dev is None:
-            raise not_found("device", device_id)
-        driver = self.poller.driver_for(dev)
         async with self.locks[device_id]:
+            # Read inside the lock so a toggle sees the result of the one before it.
+            dev = await self.repo.get(device_id)
+            if dev is None:
+                raise not_found("device", device_id)
+            driver = self.poller.driver_for(dev)
             try:
                 if action == "toggle":
                     relay = await driver.toggle()
@@ -49,6 +50,12 @@ class ControlService:
             except DeviceError as e:
                 log.info("switched %s but follow-up read failed: %s", dev.name, e)
                 reading = None
-        if reading is not None:
-            return await self.poller.apply_reading(dev, reading, source=source)
-        return await self.poller.apply_relay_only(dev, relay, source)
+            if reading is not None:
+                applied = await self.poller.store_reading(device_id, reading, source)
+            else:
+                applied = await self.poller.store_relay_only(device_id, relay, source)
+        # Outside the lock: listeners (auto-off, rules) may switch this plug again.
+        new = await self.poller.finish(applied)
+        if new is None:
+            raise not_found("device", device_id)
+        return new
