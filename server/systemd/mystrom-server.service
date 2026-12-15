@@ -1,0 +1,32 @@
+[Unit]
+Description=myStrom homelab server
+Documentation=https://github.com/Lukas0923xcv/myStrom
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mystrom
+Group=mystrom
+Environment=MYSTROM_CONFIG=/etc/mystrom-server/config.toml
+ExecStart=/opt/mystrom-server/venv/bin/mystrom-server serve
+Restart=on-failure
+RestartSec=5
+
+# Hardening. Some of these need mount namespaces, which unprivileged LXC
+# containers without nesting do not offer; install.sh then adds a drop-in
+# (mystrom-server.service.d/lxc.conf) that turns those off.
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/var/lib/mystrom-server
+
+[Install]
+WantedBy=multi-user.target
