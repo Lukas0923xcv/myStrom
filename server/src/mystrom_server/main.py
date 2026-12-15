@@ -7,7 +7,10 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.responses import JSONResponse
 
 from . import __version__
+from .api import collections as collections_api
 from .api import devices as devices_api
+from .api import events as events_api
+from .api import stream as stream_api
 from .api import system as system_api
 from .api.deps import require_api_key
 from .api.errors import ERROR_RESPONSES, install_error_handlers
@@ -61,5 +64,12 @@ def create_app(
     api = APIRouter(prefix="/api/v1", dependencies=[Depends(require_api_key)], responses=ERROR_RESPONSES)
     api.include_router(system_api.router)
     api.include_router(devices_api.router)
+    api.include_router(collections_api.groups)
+    api.include_router(collections_api.scenes)
+    api.include_router(collections_api.schedules)
+    api.include_router(collections_api.timers)
+    api.include_router(collections_api.rules)
+    api.include_router(events_api.router)
+    api.include_router(stream_api.router)
     app.include_router(api)
     return app

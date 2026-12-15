@@ -54,6 +54,8 @@ class Poller:
         self.locks = locks
         self.reading_listeners: list[ReadingListener] = []
         self.state_listeners: list[StateListener] = []
+        # Called whenever the relay changes, whoever caused it (app, button, schedule).
+        self.relay_listeners: list[StateListener] = []
         self._tasks: dict[int, asyncio.Task[None]] = {}
 
     @property
@@ -185,6 +187,8 @@ class Poller:
         new = await self.repo.get(dev.id)
         assert new is not None
         self._publish(new)
+        if dev.relay != reading.relay:
+            await self._notify(self.relay_listeners, dev, new)
         await self._notify(self.reading_listeners, dev, new, reading)
         if dev.online is False:
             await self._notify(self.state_listeners, dev, new)
@@ -234,6 +238,8 @@ class Poller:
         new = await self.repo.get(dev.id)
         assert new is not None
         self._publish(new)
+        if changed:
+            await self._notify(self.relay_listeners, dev, new)
         return new
 
     def _publish(self, dev: DeviceRecord) -> None:

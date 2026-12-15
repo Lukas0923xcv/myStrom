@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends
 
 from .. import __version__
 from ..context import AppContext
-from ..schemas import DiscoveredOut, SystemOut
+from ..errors import AppError
+from ..schemas import DiscoveredOut, ErrorResponse, NotificationTestOut, SystemOut
 from ..devices.base import type_name
 from ..devices.registry import is_supported
 from ..timeutil import to_local
@@ -45,3 +46,22 @@ async def list_discovered(ctx: AppContext = Depends(get_ctx)) -> list[Discovered
         )
         for a in ctx.discovery.recent()
     ]
+
+
+@router.post(
+    "/system/test-notification",
+    response_model=NotificationTestOut,
+    operation_id="testNotification",
+    summary="Send a test message through ntfy",
+    responses={
+        502: {"model": ErrorResponse, "description": "ntfy did not accept the message"},
+        503: {"model": ErrorResponse, "description": "ntfy is not configured"},
+    },
+)
+async def test_notification(ctx: AppContext = Depends(get_ctx)) -> NotificationTestOut:
+    if not ctx.notifier.configured:
+        raise AppError(503, "ntfy_not_configured", "set [ntfy] url and topic in the server config")
+    ok = await ctx.notifier.send("myStrom Testnachricht", "Benachrichtigungen funktionieren.", 3, ["test"])
+    if not ok:
+        raise AppError(502, "ntfy_failed", "ntfy did not accept the message, see the server log")
+    return NotificationTestOut(ok=True)

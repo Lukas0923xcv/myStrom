@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,7 @@ def settings(tmp_path: Path) -> Settings:
             "polling": {"interval_seconds": 30, "timeout_seconds": 2, "offline_after_failures": 3},
             "discovery": {"enabled": False, "port": 0},
             "auth": {"max_failures": 5, "window_seconds": 600, "block_seconds": 900},
+            "ntfy": {"url": "http://ntfy.test", "topic": "mystrom", "token": "tk_test"},
         }
     )
 
@@ -42,6 +44,8 @@ class Harness:
     client: httpx.AsyncClient
     clock: FakeClock
     app: FastAPI
+    ntfy: list[dict]
+    ntfy_fail: list[bool]
 
     def client_from(self, ip: str, headers: dict[str, str] | None = None) -> httpx.AsyncClient:
         """Client whose TCP peer address is `ip`, without the API key unless given."""
@@ -53,10 +57,21 @@ class Harness:
 async def harness(settings: Settings, clock: FakeClock) -> AsyncIterator[Harness]:
     """App with the real lifespan, but no background tasks: tests drive polls explicitly."""
     holder: dict[str, AppContext] = {}
+    sent: list[dict] = []
+    fail: list[bool] = [False]
+
+    def ntfy_handler(request: httpx.Request) -> httpx.Response:
+        if fail[0]:
+            return httpx.Response(500)
+        sent.append({"body": json.loads(request.content), "auth": request.headers.get("authorization")})
+        return httpx.Response(200, json={"id": "x"})
 
     async def factory() -> AppContext:
-        holder["ctx"] = await AppContext.create(settings, clock)
-        return holder["ctx"]
+        ntfy_http = httpx.AsyncClient(transport=httpx.MockTransport(ntfy_handler))
+        ctx = await AppContext.create(settings, clock, notifier_http=ntfy_http)
+        ctx.notifier.retry_delays = (0.0,)
+        holder["ctx"] = ctx
+        return ctx
 
     app = create_app(settings, context_factory=factory, start_background=False)
     async with app.router.lifespan_context(app):
@@ -64,7 +79,7 @@ async def harness(settings: Settings, clock: FakeClock) -> AsyncIterator[Harness
         async with httpx.AsyncClient(
             transport=transport, base_url="http://test", headers={"Authorization": f"Bearer {API_KEY}"}
         ) as client:
-            yield Harness(holder["ctx"], client, clock, app)
+            yield Harness(holder["ctx"], client, clock, app, sent, fail)
 
 
 @pytest.fixture

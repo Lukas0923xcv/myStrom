@@ -171,9 +171,9 @@ Error format everywhere: `{"error": {"code": "device_offline", "message": "...",
 | POST | `/devices` | add by host (+ optional token, name); probes `/api/v1/info` first |
 | GET / PATCH / DELETE | `/devices/{id}` | details; rename, icon, category, token, host, auto-off |
 | POST | `/devices/{id}/on`, `/off`, `/toggle` | returns new state |
-| GET | `/devices/{id}/history?range=day\|week\|month\|year&date=YYYY-MM-DD&resolution=auto\|raw\|5m\|1h\|1d` | power and energy series plus totals |
+| GET | `/devices/{id}/history?range=day\|week\|month\|year&date=YYYY-MM-DD&resolution=auto\|raw\|5m\|1h\|1d\|1mo` | power and energy series plus totals |
 | GET | `/devices/{id}/totals` | kWh today, this week, month, year |
-| GET | `/stream?device_id=` | SSE: `device_state`, `device_power`, `device_online`, `event`; keepalive comment every 15 s |
+| GET | `/stream?device_id=` | SSE: `device_state` (full device object, sent after every poll and switch) and `event` (event log entry); snapshot of all devices on connect; keepalive comment every 15 s |
 | GET / POST | `/groups` | |
 | GET / PUT / DELETE | `/groups/{id}` | members as ordered list |
 | POST | `/groups/{id}/on`, `/off` | |
@@ -187,7 +187,7 @@ Error format everywhere: `{"error": {"code": "device_offline", "message": "...",
 | GET / PATCH / DELETE | `/rules/{id}` | |
 | GET | `/events?before_id=&limit=&device_id=&type=&source=` | keyset pagination, newest first, returns `next_before_id` |
 
-`resolution=auto` picks raw for day, 5m for week, 1h for month, 1d for year. History responses carry local timestamps with offset (ISO 8601) so the app does not need its own DST logic.
+`resolution=auto` picks raw for day, 5m for week, 1h for month, 1d for year. Allowed per range: day raw/5m/1h, week 5m/1h/1d, month 1h/1d, year 1d/1mo. History responses carry local timestamps with offset (ISO 8601) so the app does not need its own DST logic.
 
 Group/scene switching runs per plug concurrently; the response lists per-plug results, so one offline plug does not fail the whole call (HTTP 207 is avoided, it is 200 with per-item `ok`).
 

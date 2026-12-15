@@ -60,3 +60,14 @@ def test_switch_from_integration_to_counter_continues_total():
     assert s.total_wh == pytest.approx(1)
     s = step(s, 108, power=100, counter=999_999 + 3600)
     assert s.total_wh == pytest.approx(2)
+
+
+def test_bucketize_first_bucket_without_earlier_sample():
+    from mystrom_server.services.aggregate import bucketize
+
+    rows = [(t, 100.0, 1, 22.0, t * 100 / 3600) for t in range(0, 7200, 30)]
+    buckets = bucketize(rows, 3600, None, 30)
+    assert [round(b.energy_wh, 2) for b in buckets] == [99.17, 100.0]
+    # With the sample before the window known, nothing is lost at the edge.
+    buckets = bucketize(rows[120:], 3600, rows[119][4], 30)
+    assert round(buckets[0].energy_wh, 2) == 100.0

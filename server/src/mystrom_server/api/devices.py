@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response, status
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from ..context import AppContext
 from ..errors import not_found
-from ..schemas import DeviceCreate, DeviceOut, DevicePatch, ErrorResponse
+from ..schemas import (
+    DeviceCreate, DeviceOut, DevicePatch, EnergyTotalsOut, ErrorResponse, HistoryOut, HistoryRange, Resolution,
+)
 from .deps import get_ctx
 from .errors import DEVICE_ERROR_RESPONSES
 
@@ -54,6 +58,8 @@ async def get_device(device_id: int, ctx: AppContext = Depends(get_ctx)) -> Devi
 )
 async def update_device(device_id: int, body: DevicePatch, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
     dev = await ctx.devices.update(device_id, body)
+    if "auto_off_minutes" in body.model_fields_set:
+        await ctx.timers.sync_auto_off(dev)
     return dev.to_out(ctx.settings.tz)
 
 
@@ -79,3 +85,37 @@ async def switch_off(device_id: int, ctx: AppContext = Depends(get_ctx)) -> Devi
 @router.post("/{device_id}/toggle", response_model=DeviceOut, operation_id="toggleDevice", responses=DEVICE_ERROR_RESPONSES)
 async def toggle(device_id: int, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
     return (await ctx.control.switch(device_id, "toggle", "app")).to_out(ctx.settings.tz)
+
+
+@router.get(
+    "/{device_id}/history",
+    response_model=HistoryOut,
+    operation_id="getDeviceHistory",
+    summary="Power and energy for a local day/week/month/year",
+    responses={404: DEVICE_ERROR_RESPONSES[404], 422: {"model": ErrorResponse, "description": "Invalid resolution"}},
+)
+async def history(
+    device_id: int,
+    range: HistoryRange = Query("day"),
+    date: date | None = Query(None, description="Any day inside the period, default today (Europe/Zurich)"),
+    resolution: Resolution = Query(
+        "auto", description="auto: raw for day, 5m for week, 1h for month, 1d for year"
+    ),
+    ctx: AppContext = Depends(get_ctx),
+) -> HistoryOut:
+    if await ctx.repo.get(device_id) is None:
+        raise not_found("device", device_id)
+    return await ctx.history.history(device_id, range, date, resolution)
+
+
+@router.get(
+    "/{device_id}/totals",
+    response_model=EnergyTotalsOut,
+    operation_id="getDeviceTotals",
+    summary="kWh today, this week, this month and this year",
+    responses={404: DEVICE_ERROR_RESPONSES[404]},
+)
+async def totals(device_id: int, ctx: AppContext = Depends(get_ctx)) -> EnergyTotalsOut:
+    if await ctx.repo.get(device_id) is None:
+        raise not_found("device", device_id)
+    return await ctx.history.totals(device_id)
