@@ -36,7 +36,7 @@ Built-in plug features I won't use: `/timer`, `/power_cycle`, internet monitor. 
     api/                      auth.py, errors.py, routers per resource
   scripts/export_openapi.py
   tests/
-    fakeplug/                 fake myStrom plug (aiohttp-free, plain asyncio HTTP), reboot simulation
+    fakeplug.py               fake myStrom plug (plain asyncio HTTP), reboot and outage simulation
     test_*.py
 /app                          Android, Gradle Kotlin DSL, version catalog
   app/src/main/java/ch/serverlukas/mystrom/

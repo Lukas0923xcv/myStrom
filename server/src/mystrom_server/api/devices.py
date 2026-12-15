@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Response, status
+
+from ..context import AppContext
+from ..errors import not_found
+from ..schemas import DeviceCreate, DeviceOut, DevicePatch, ErrorResponse
+from .deps import get_ctx
+from .errors import DEVICE_ERROR_RESPONSES
+
+router = APIRouter(prefix="/devices", tags=["devices"])
+
+
+@router.get("", response_model=list[DeviceOut], operation_id="listDevices")
+async def list_devices(ctx: AppContext = Depends(get_ctx)) -> list[DeviceOut]:
+    tz = ctx.settings.tz
+    return [d.to_out(tz) for d in await ctx.repo.list()]
+
+
+@router.post(
+    "",
+    response_model=DeviceOut,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="addDevice",
+    summary="Add a plug by IP; the server contacts it first",
+    responses={
+        **DEVICE_ERROR_RESPONSES,
+        409: {"model": ErrorResponse, "description": "Plug already added"},
+        422: {"model": ErrorResponse, "description": "Invalid input or unsupported device type"},
+    },
+)
+async def add_device(body: DeviceCreate, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+    dev = await ctx.devices.add(body)
+    return dev.to_out(ctx.settings.tz)
+
+
+@router.get(
+    "/{device_id}", response_model=DeviceOut, operation_id="getDevice",
+    responses={404: DEVICE_ERROR_RESPONSES[404]},
+)
+async def get_device(device_id: int, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+    dev = await ctx.repo.get(device_id)
+    if dev is None:
+        raise not_found("device", device_id)
+    return dev.to_out(ctx.settings.tz)
+
+
+@router.patch(
+    "/{device_id}",
+    response_model=DeviceOut,
+    operation_id="updateDevice",
+    summary="Change name, icon, category, address, token or auto-off",
+    responses={**DEVICE_ERROR_RESPONSES, 409: {"model": ErrorResponse, "description": "New address is another plug"}},
+)
+async def update_device(device_id: int, body: DevicePatch, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+    dev = await ctx.devices.update(device_id, body)
+    return dev.to_out(ctx.settings.tz)
+
+
+@router.delete(
+    "/{device_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="deleteDevice",
+    responses={404: DEVICE_ERROR_RESPONSES[404]},
+)
+async def delete_device(device_id: int, ctx: AppContext = Depends(get_ctx)) -> Response:
+    await ctx.devices.remove(device_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{device_id}/on", response_model=DeviceOut, operation_id="switchDeviceOn", responses=DEVICE_ERROR_RESPONSES)
+async def switch_on(device_id: int, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+    return (await ctx.control.switch(device_id, "on", "app")).to_out(ctx.settings.tz)
+
+
+@router.post("/{device_id}/off", response_model=DeviceOut, operation_id="switchDeviceOff", responses=DEVICE_ERROR_RESPONSES)
+async def switch_off(device_id: int, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+    return (await ctx.control.switch(device_id, "off", "app")).to_out(ctx.settings.tz)
+
+
+@router.post("/{device_id}/toggle", response_model=DeviceOut, operation_id="toggleDevice", responses=DEVICE_ERROR_RESPONSES)
+async def toggle(device_id: int, ctx: AppContext = Depends(get_ctx)) -> DeviceOut:
+    return (await ctx.control.switch(device_id, "toggle", "app")).to_out(ctx.settings.tz)

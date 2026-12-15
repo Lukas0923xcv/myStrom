@@ -1,0 +1,38 @@
+# Copy to /etc/mystrom-server/config.toml. install.sh does this for you.
+
+[server]
+host = "0.0.0.0"
+port = 8080
+# SHA-256 (hex) of the API key. The key itself is never stored.
+# Generate a new key with: mystrom-server gen-key
+api_key_sha256 = ""
+# Only requests from these addresses may set CF-Connecting-IP. Add the
+# address of the host that runs cloudflared if it is not this machine.
+trusted_proxies = ["127.0.0.1", "::1"]
+
+[database]
+path = "/var/lib/mystrom-server/mystrom.db"
+
+[polling]
+interval_seconds = 30
+timeout_seconds = 5
+offline_after_failures = 3
+
+[discovery]
+enabled = true
+port = 7979
+
+[auth]
+# Failed attempts per client IP within window_seconds before it is blocked.
+max_failures = 10
+window_seconds = 600
+block_seconds = 900
+
+[location]
+timezone = "Europe/Zurich"
+
+[ntfy]
+# Example: url = "https://ntfy.example.org", topic = "mystrom"
+url = ""
+topic = ""
+token = ""

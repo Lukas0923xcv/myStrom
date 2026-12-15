@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Runtime data and real config never go into git
+*.db
+*.db-wal
+*.db-shm
+server/config.toml
+
+# Android
+.gradle/
+local.properties
+app/build/
+app/app/build/
+.idea/
+*.iml
+.kotlin/
+captures/
+*.keystore
+*.jks
