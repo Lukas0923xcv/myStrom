@@ -54,8 +54,10 @@ if [ -d "$REPO_ROOT/.git" ]; then
     BRANCH=$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)
     if [ -n "$ORIGIN" ]; then
         git -C "$SRC_DIR" remote set-url origin "$ORIGIN"
-        [ "$BRANCH" != "HEAD" ] && git -C "$SRC_DIR" checkout --quiet -B "$BRANCH" && \
+        if [ "$BRANCH" != "HEAD" ]; then
+            git -C "$SRC_DIR" checkout --quiet -B "$BRANCH"
             git -C "$SRC_DIR" branch --quiet --set-upstream-to="origin/$BRANCH" 2>/dev/null || true
+        fi
     fi
 else
     rm -rf "$SRC_DIR"

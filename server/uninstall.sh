@@ -27,7 +27,9 @@ if has_systemd && systemctl list-unit-files "$SERVICE.service" >/dev/null 2>&1; 
 fi
 rm -f "$UNIT"
 rm -rf "$DROPIN_DIR"
-has_systemd && systemctl daemon-reload || true
+if has_systemd; then
+    systemctl daemon-reload || true
+fi
 
 info "Removing $APP_DIR"
 rm -rf "$APP_DIR"
