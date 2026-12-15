@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">myStrom</string>
+
+    <!-- General -->
+    <string name="action_save">Speichern</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_close">Schliessen</string>
+    <string name="action_on">Ein</string>
+    <string name="action_off">Aus</string>
+    <string name="action_toggle">Umschalten</string>
+    <string name="action_activate">Aktivieren</string>
+    <string name="loading">Wird geladen …</string>
+    <string name="none">Keine</string>
+    <string name="optional_suffix">(optional)</string>
+    <string name="saved">Gespeichert</string>
+
+    <!-- Units and formats -->
+    <string name="fmt_watts">%1$s W</string>
+    <string name="fmt_wh">%1$s Wh</string>
+    <string name="fmt_kwh">%1$s kWh</string>
+    <string name="fmt_celsius">%1$s °C</string>
+    <string name="fmt_minutes">%1$d Min.</string>
+    <string name="fmt_hours">%1$d Std.</string>
+    <string name="fmt_date_time">%1$s, %2$s</string>
+    <string name="today">Heute</string>
+    <string name="yesterday">Gestern</string>
+    <string name="tomorrow">Morgen</string>
+
+    <!-- Errors -->
+    <string name="error_not_configured">Der Server ist noch nicht eingerichtet.</string>
+    <string name="error_server_unreachable">Server nicht erreichbar. Prüfe die Internetverbindung und ob der Server läuft.</string>
+    <string name="error_unauthorized">Der API-Schlüssel ist ungültig. Prüfe ihn in den Einstellungen.</string>
+    <string name="error_rate_limited">Zu viele Fehlversuche. Bitte in %1$d Minuten erneut versuchen.</string>
+    <string name="error_rate_limited_generic">Zu viele Fehlversuche. Bitte später erneut versuchen.</string>
+    <string name="error_device_unreachable">Das Gerät ist nicht erreichbar (offline).</string>
+    <string name="error_device_auth">Das Gerät verlangt ein Token, oder das Token ist falsch.</string>
+    <string name="error_device_exists">Dieses Gerät ist bereits hinzugefügt.</string>
+    <string name="error_unsupported_device">Dieser Gerätetyp wird nicht unterstützt.</string>
+    <string name="error_ntfy_not_configured">ntfy ist auf dem Server nicht eingerichtet.</string>
+    <string name="error_validation">Ungültige Eingabe: %1$s</string>
+    <string name="error_validation_generic">Ungültige Eingabe.</string>
+    <string name="error_server">Serverfehler (%1$d): %2$s</string>
+    <string name="error_unknown">Unbekannter Fehler.</string>
+
+    <!-- Navigation -->
+    <string name="nav_overview">Übersicht</string>
+    <string name="nav_groups">Gruppen</string>
+    <string name="nav_schedules">Zeitpläne</string>
+    <string name="nav_rules">Regeln</string>
+    <string name="nav_events">Ereignisse</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Einrichtung</string>
+    <string name="setup_intro">Verbinde die App mit deinem myStrom-Server. Adresse und API-Schlüssel hat das Installationsskript des Servers angezeigt.</string>
+    <string name="setup_url_label">Server-Adresse</string>
+    <string name="setup_url_hint">z. B. mystrom.server-lukas.com</string>
+    <string name="setup_key_label">API-Schlüssel</string>
+    <string name="setup_test">Verbindung testen</string>
+    <string name="setup_test_ok">Verbindung erfolgreich. Server %1$s mit %2$d Geräten.</string>
+    <string name="setup_invalid_url">Ungültige Adresse.</string>
+    <string name="setup_key_missing">Bitte den API-Schlüssel eingeben.</string>
+    <string name="setup_save">Speichern und weiter</string>
+    <string name="cd_show_key">Schlüssel anzeigen</string>
+    <string name="cd_hide_key">Schlüssel verbergen</string>
+
+    <!-- Overview -->
+    <string name="overview_quick">Schnellzugriff</string>
+    <string name="overview_devices">Geräte</string>
+    <string name="overview_empty">Noch keine Geräte</string>
+    <string name="overview_empty_hint">Füge deinen ersten myStrom-Stecker hinzu.</string>
+    <string name="overview_add_device">Gerät hinzufügen</string>
+    <string name="overview_total_power">Zusammen %1$s</string>
+    <string name="badge_offline">Offline</string>
+    <string name="live_disconnected">Keine Live-Verbindung zum Server. Werte sind evtl. nicht aktuell.</string>
+    <string name="group_switched">%1$s: %2$d von %3$d Geräten geschaltet</string>
+    <string name="scene_activated_msg">Szene «%1$s» aktiviert</string>
+    <string name="scene_partial">Szene «%1$s»: %2$d Geräte nicht erreichbar</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="cd_device_switch">%1$s ein- oder ausschalten</string>
+
+    <!-- Device detail -->
+    <string name="detail_power">Aktuelle Leistung</string>
+    <string name="detail_temperature">Temperatur</string>
+    <string name="detail_today">Heute</string>
+    <string name="detail_month">Dieser Monat</string>
+    <string name="detail_live">Live, letzte 15 Minuten</string>
+    <string name="detail_live_waiting">Warte auf Messwerte …</string>
+    <string name="detail_history">Verlauf</string>
+    <string name="detail_offline_since">Offline, zuletzt gesehen %1$s</string>
+    <string name="detail_info">%1$s · Firmware %2$s · %3$s</string>
+    <string name="detail_schedules">Zeitpläne</string>
+    <string name="detail_timers">Timer</string>
+    <string name="detail_rules">Regeln</string>
+    <string name="detail_switch_off_in">Ausschalten in …</string>
+    <string name="detail_add_schedule">Zeitplan hinzufügen</string>
+    <string name="detail_add_rule">Regel hinzufügen</string>
+    <string name="range_day">Tag</string>
+    <string name="range_week">Woche</string>
+    <string name="range_month">Monat</string>
+    <string name="range_year">Jahr</string>
+    <string name="history_total">Verbrauch %1$s</string>
+    <string name="history_avg">Ø %1$s</string>
+    <string name="history_max">Max. %1$s</string>
+    <string name="history_empty">Keine Daten für diesen Zeitraum</string>
+    <string name="week_label">KW %1$d, %2$s – %3$s</string>
+    <string name="cd_previous_period">Vorheriger Zeitraum</string>
+    <string name="cd_next_period">Nächster Zeitraum</string>
+    <string name="timer_due">%1$s um %2$s</string>
+    <string name="timer_kind_auto_off">Auto-Aus</string>
+    <string name="timer_kind_oneshot">Timer</string>
+    <string name="timer_created">Schaltet um %1$s aus</string>
+    <string name="cd_cancel_timer">Timer abbrechen</string>
+
+    <!-- Edit device -->
+    <string name="edit_title">Gerät bearbeiten</string>
+    <string name="field_name">Name</string>
+    <string name="field_category">Kategorie, z. B. Küche</string>
+    <string name="field_icon">Symbol</string>
+    <string name="field_host">IP-Adresse oder Hostname</string>
+    <string name="field_port">Port</string>
+    <string name="field_token">Token des Steckers</string>
+    <string name="field_token_keep">Leer lassen, um das gespeicherte Token zu behalten</string>
+    <string name="field_token_remove">Token entfernen</string>
+    <string name="field_auto_off">Automatisch ausschalten nach (Minuten)</string>
+    <string name="field_auto_off_help">Schaltet den Stecker jedes Mal aus, nachdem er so lange eingeschaltet war, egal wer ihn eingeschaltet hat. Leer oder 0 schaltet die Funktion ab.</string>
+    <string name="delete_device">Gerät entfernen</string>
+    <string name="delete_device_confirm">«%1$s» entfernen? Verlauf, Regeln und Zeitpläne dieses Geräts werden gelöscht.</string>
+
+    <!-- Add device -->
+    <string name="add_title">Gerät hinzufügen</string>
+    <string name="add_discovered">Im Netzwerk gefunden</string>
+    <string name="add_discovered_empty">Keine Geräte gefunden. Die Suche funktioniert nur, wenn Server und Stecker im gleichen Netz sind. Füge den Stecker sonst per IP-Adresse hinzu.</string>
+    <string name="add_already">Bereits hinzugefügt</string>
+    <string name="add_unsupported">Nicht unterstützt</string>
+    <string name="add_use">Übernehmen</string>
+    <string name="add_manual">Per IP-Adresse</string>
+    <string name="add_submit">Hinzufügen</string>
+    <string name="add_token_help">Nur nötig, wenn in der Weboberfläche des Steckers ein Token gesetzt ist.</string>
+    <string name="add_search_again">Erneut suchen</string>
+    <string name="add_host_missing">Bitte IP-Adresse oder Hostname eingeben.</string>
+
+    <!-- Icons -->
+    <string name="icon_plug">Stecker</string>
+    <string name="icon_lamp">Lampe</string>
+    <string name="icon_washing_machine">Waschmaschine</string>
+    <string name="icon_dryer">Tumbler</string>
+    <string name="icon_dishwasher">Geschirrspüler</string>
+    <string name="icon_coffee">Kaffeemaschine</string>
+    <string name="icon_tv">Fernseher</string>
+    <string name="icon_computer">Computer</string>
+    <string name="icon_heater">Heizung</string>
+    <string name="icon_fridge">Kühlschrank</string>
+    <string name="icon_fan">Ventilator</string>
+    <string name="icon_water_heater">Boiler</string>
+    <string name="icon_router">Router</string>
+    <string name="icon_car">Auto</string>
+    <string name="icon_solar">Solar</string>
+    <string name="icon_speaker">Lautsprecher</string>
+
+    <!-- Groups and scenes -->
+    <string name="groups_title">Gruppen &amp; Szenen</string>
+    <string name="groups_section">Gruppen</string>
+    <string name="scenes_section">Szenen</string>
+    <string name="group_new">Neue Gruppe</string>
+    <string name="scene_new">Neue Szene</string>
+    <string name="group_edit">Gruppe bearbeiten</string>
+    <string name="scene_edit">Szene bearbeiten</string>
+    <string name="group_devices">Geräte in der Gruppe</string>
+    <string name="scene_actions">Was soll jedes Gerät tun?</string>
+    <string name="scene_device_on">Ein</string>
+    <string name="scene_device_off">Aus</string>
+    <string name="scene_device_skip">Nicht ändern</string>
+    <string name="group_empty">Noch keine Gruppen. Mit einer Gruppe schaltest du mehrere Stecker gemeinsam.</string>
+    <string name="scene_empty">Noch keine Szenen. Eine Szene setzt jeden Stecker auf einen festen Zustand.</string>
+    <string name="group_name_missing">Bitte einen Namen eingeben.</string>
+    <string name="delete_group_confirm">Gruppe «%1$s» löschen? Zeitpläne und Timer dieser Gruppe werden ebenfalls gelöscht.</string>
+    <string name="delete_scene_confirm">Szene «%1$s» löschen? Zeitpläne dieser Szene werden ebenfalls gelöscht.</string>
+    <plurals name="device_count">
+        <item quantity="one">%d Gerät</item>
+        <item quantity="other">%d Geräte</item>
+    </plurals>
+
+    <!-- Schedules and timers -->
+    <string name="schedules_title">Zeitpläne &amp; Timer</string>
+    <string name="schedules_section">Zeitpläne</string>
+    <string name="timers_section">Laufende Timer</string>
+    <string name="schedule_new">Neuer Zeitplan</string>
+    <string name="schedule_edit">Zeitplan bearbeiten</string>
+    <string name="schedule_name">Name (optional)</string>
+    <string name="schedule_target">Was soll geschaltet werden?</string>
+    <string name="target_device">Gerät</string>
+    <string name="target_group">Gruppe</string>
+    <string name="target_scene">Szene</string>
+    <string name="schedule_action">Aktion</string>
+    <string name="schedule_time">Uhrzeit</string>
+    <string name="schedule_weekdays">Wochentage</string>
+    <string name="schedule_enabled">Aktiv</string>
+    <string name="schedule_next">Nächste Ausführung: %1$s</string>
+    <string name="schedule_disabled">Deaktiviert</string>
+    <string name="schedule_none">Noch keine Zeitpläne</string>
+    <string name="schedule_pick_target">Bitte ein Ziel wählen.</string>
+    <string name="schedule_pick_days">Bitte mindestens einen Wochentag wählen.</string>
+    <string name="schedule_dst_note">Zeiten gelten in Schweizer Zeit. Bei der Umstellung auf Sommerzeit läuft ein Zeitplan zwischen 02:00 und 03:00 um 03:00.</string>
+    <string name="delete_schedule_confirm">Zeitplan löschen?</string>
+    <string name="timer_none">Keine laufenden Timer</string>
+    <string name="timer_new">Timer stellen</string>
+    <string name="timer_minutes">Minuten</string>
+    <string name="timer_target">Gerät oder Gruppe</string>
+    <string name="weekday_1">Mo</string>
+    <string name="weekday_2">Di</string>
+    <string name="weekday_3">Mi</string>
+    <string name="weekday_4">Do</string>
+    <string name="weekday_5">Fr</string>
+    <string name="weekday_6">Sa</string>
+    <string name="weekday_7">So</string>
+    <string name="every_day">Täglich</string>
+    <string name="workdays">Mo bis Fr</string>
+    <string name="weekend">Wochenende</string>
+
+    <!-- Rules -->
+    <string name="rules_title">Regeln</string>
+    <string name="rule_new">Neue Regel</string>
+    <string name="rule_edit">Regel bearbeiten</string>
+    <string name="rule_empty">Noch keine Regeln. Regeln melden z. B., wenn die Waschmaschine fertig ist.</string>
+    <string name="rule_device">Gerät</string>
+    <string name="rule_type">Art der Regel</string>
+    <string name="rule_type_finished">Fertig-Meldung</string>
+    <string name="rule_type_threshold">Schwellwert</string>
+    <string name="rule_type_temperature">Temperatur</string>
+    <string name="rule_type_offline">Offline</string>
+    <string name="rule_finished_explain">Meldet, wenn ein Gerät mit seinem Programm fertig ist, zum Beispiel die Waschmaschine: Die Leistung war über dem ersten Wert und bleibt danach eine Weile unter dem zweiten.</string>
+    <string name="rule_finished_a">Läuft ab (W)</string>
+    <string name="rule_finished_a_help">Über diesem Wert gilt das Gerät als laufend. Waschmaschine: etwa 20 W.</string>
+    <string name="rule_finished_b">Fertig unter (W)</string>
+    <string name="rule_finished_b_help">Darunter gilt das Gerät als fertig oder im Standby, zum Beispiel 5 W.</string>
+    <string name="rule_finished_c">Während (Minuten)</string>
+    <string name="rule_finished_c_help">So lange muss die Leistung unter dem Wert bleiben. Das verhindert Fehlalarme bei kurzen Pausen im Programm.</string>
+    <string name="rule_threshold_explain">Reagiert, wenn ein Gerät zu lange zu viel Leistung braucht, zum Beispiel ein vergessener Heizlüfter.</string>
+    <string name="rule_threshold_x">Leistung über (W)</string>
+    <string name="rule_threshold_x_help">Grenzwert in Watt.</string>
+    <string name="rule_threshold_y">Länger als (Minuten)</string>
+    <string name="rule_threshold_y_help">So lange muss die Leistung ununterbrochen über dem Grenzwert liegen. 0 löst beim nächsten Messwert aus.</string>
+    <string name="rule_temperature_explain">Reagiert, wenn der Stecker zu warm wird. Die Temperatur muss bei zwei Messungen hintereinander zu hoch sein, damit ein einzelner Ausreisser nichts auslöst.</string>
+    <string name="rule_temperature_x">Temperatur über (°C)</string>
+    <string name="rule_temperature_x_help">Gemessen im Stecker selbst, nicht am angeschlossenen Gerät.</string>
+    <string name="rule_offline_explain">Meldet, wenn der Stecker nicht mehr erreichbar ist, zum Beispiel bei einem Stromausfall oder einem WLAN-Problem.</string>
+    <string name="rule_offline_x">Nicht erreichbar seit (Minuten)</string>
+    <string name="rule_offline_x_help">Kurze Aussetzer bis zu dieser Dauer werden nicht gemeldet.</string>
+    <string name="rule_name">Name (optional)</string>
+    <string name="rule_name_help">Erscheint als Titel der Benachrichtigung. Leer: Gerätename.</string>
+    <string name="rule_notify">Benachrichtigung senden</string>
+    <string name="rule_notify_help">Über ntfy an dein Handy.</string>
+    <string name="rule_switch_off">Gerät ausschalten</string>
+    <string name="rule_switch_off_help">Schaltet den Stecker aus, sobald die Regel auslöst.</string>
+    <string name="rule_priority">Priorität der Benachrichtigung</string>
+    <string name="rule_priority_1">1 · Minimal</string>
+    <string name="rule_priority_2">2 · Niedrig</string>
+    <string name="rule_priority_3">3 · Normal</string>
+    <string name="rule_priority_4">4 · Hoch</string>
+    <string name="rule_priority_5">5 · Dringend</string>
+    <string name="rule_cooldown">Pause nach dem Auslösen (Minuten)</string>
+    <string name="rule_cooldown_help">In dieser Zeit löst die Regel nicht noch einmal aus, damit keine Flut von Meldungen entsteht.</string>
+    <string name="rule_enabled">Aktiv</string>
+    <string name="rule_last">Zuletzt ausgelöst: %1$s</string>
+    <string name="rule_status_idle">Bereit</string>
+    <string name="rule_status_running">Gerät läuft</string>
+    <string name="rule_status_ending">Gerät fast fertig</string>
+    <string name="rule_status_above">Grenzwert überschritten</string>
+    <string name="rule_status_offline">Gerät offline</string>
+    <string name="rule_summary_finished">Über %1$s, dann %3$s Min. unter %2$s</string>
+    <string name="rule_summary_threshold">Über %1$s länger als %2$s Min.</string>
+    <string name="rule_summary_temperature">Über %1$s</string>
+    <string name="rule_summary_offline">Offline länger als %1$s Min.</string>
+    <string name="rule_error_missing">Bitte alle Werte ausfüllen.</string>
+    <string name="rule_error_below">«Fertig unter» muss kleiner sein als «Läuft ab».</string>
+    <string name="rule_error_no_action">Bitte Benachrichtigung, Ausschalten oder beides wählen.</string>
+    <string name="rule_error_device">Bitte ein Gerät wählen.</string>
+    <string name="delete_rule_confirm">Regel löschen?</string>
+
+    <!-- Events -->
+    <string name="events_title">Ereignisse</string>
+    <string name="events_filter_device">Gerät</string>
+    <string name="events_filter_type">Art</string>
+    <string name="filter_all">Alle</string>
+    <string name="events_empty">Keine Ereignisse</string>
+    <string name="event_type_device_switched">Geschaltet</string>
+    <string name="event_type_device_online">Wieder online</string>
+    <string name="event_type_device_offline">Offline</string>
+    <string name="event_type_rule_triggered">Regel ausgelöst</string>
+    <string name="event_type_device_added">Gerät hinzugefügt</string>
+    <string name="event_type_device_removed">Gerät entfernt</string>
+    <string name="event_type_device_host_changed">Neue IP-Adresse</string>
+    <string name="event_type_scene_activated">Szene aktiviert</string>
+    <string name="event_type_schedule_missed">Zeitplan verpasst</string>
+    <string name="event_type_schedule_failed">Zeitplan fehlgeschlagen</string>
+    <string name="event_type_timer_missed">Timer verpasst</string>
+    <string name="event_type_timer_failed">Timer fehlgeschlagen</string>
+    <string name="event_type_notification_failed">Benachrichtigung fehlgeschlagen</string>
+    <string name="source_app">App</string>
+    <string name="source_schedule">Zeitplan</string>
+    <string name="source_timer">Timer</string>
+    <string name="source_rule">Regel</string>
+    <string name="source_device">Taste am Gerät</string>
+    <string name="source_system">System</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_key_keep">Leer lassen, um den gespeicherten Schlüssel zu behalten</string>
+    <string name="settings_info">Server %1$s · Zeitzone %2$s · Abfrage alle %3$s s</string>
+    <string name="settings_ntfy_title">Benachrichtigungen</string>
+    <string name="settings_ntfy_text">Benachrichtigungen der Regeln kommen über die ntfy-App, nicht über diese App. Installiere ntfy aus dem Play Store oder von F-Droid, trage deinen ntfy-Server ein und abonniere das Topic, das in der Server-Konfiguration steht.</string>
+    <string name="settings_ntfy_configured">ntfy ist auf dem Server eingerichtet.</string>
+    <string name="settings_ntfy_missing">ntfy ist auf dem Server noch nicht eingerichtet (Abschnitt [ntfy] in config.toml).</string>
+    <string name="settings_ntfy_test">Testnachricht senden</string>
+    <string name="settings_ntfy_test_ok">Testnachricht gesendet. Sie sollte gleich in der ntfy-App erscheinen.</string>
+    <string name="settings_logout">Verbindung entfernen</string>
+    <string name="settings_logout_confirm">Server-Adresse und API-Schlüssel von diesem Handy löschen? Auf dem Server ändert sich nichts.</string>
+    <string name="settings_app_version">App-Version %1$s</string>
+</resources>
