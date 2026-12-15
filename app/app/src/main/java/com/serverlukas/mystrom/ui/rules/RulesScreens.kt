@@ -56,6 +56,7 @@ import com.serverlukas.mystrom.ui.common.ErrorState
 import com.serverlukas.mystrom.ui.common.HelpText
 import com.serverlukas.mystrom.ui.common.LoadingBox
 import com.serverlukas.mystrom.ui.common.NumberField
+import com.serverlukas.mystrom.ui.common.OnResume
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.SelectField
 import com.serverlukas.mystrom.ui.common.dateTime
@@ -70,6 +71,7 @@ fun RulesScreen(onEditRule: (Int) -> Unit, contentPadding: PaddingValues, vm: Ru
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     CollectMessages(vm.messages, snackbar)
+    OnResume(vm::refresh)
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.rules_title)) }) },
         floatingActionButton = {

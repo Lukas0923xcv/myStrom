@@ -37,6 +37,7 @@ import com.serverlukas.mystrom.ui.common.CollectMessages
 import com.serverlukas.mystrom.ui.common.EmptyHint
 import com.serverlukas.mystrom.ui.common.ErrorState
 import com.serverlukas.mystrom.ui.common.LoadingBox
+import com.serverlukas.mystrom.ui.common.OnResume
 import com.serverlukas.mystrom.ui.common.SectionTitle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +51,7 @@ fun GroupsScreen(
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     CollectMessages(vm.messages, snackbar)
+    OnResume(vm::refresh)
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.groups_title)) }) },
         snackbarHost = { SnackbarHost(snackbar) },

@@ -44,10 +44,6 @@ class RulesViewModel @Inject constructor(private val repository: MyStromReposito
     val state: StateFlow<RulesState> = combine(local, repository.devices) { l, d -> l.copy(devices = d.orEmpty()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RulesState())
 
-    init {
-        refresh()
-    }
-
     fun refresh() {
         local.update { it.copy(refreshing = true) }
         viewModelScope.launch {

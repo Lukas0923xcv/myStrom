@@ -87,6 +87,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Oder die Datei aufs Handy kopieren und dort öffnen (Installation aus unbekannten Quellen erlauben).
 
+Signaturschlüssel: Android installiert ein Update nur über eine App mit derselben Signatur, und nur dann bleiben Server-Adresse und API-Schlüssel erhalten. Liegt `app/keystore.properties` vor, signiert der Build mit dem dort angegebenen Schlüssel, sonst mit dem zufälligen Debug-Schlüssel des jeweiligen Rechners. Beide Dateien sind nicht im Repository, weil es öffentlich ist. Inhalt von `app/keystore.properties`:
+
+```
+storeFile=signing/mystrom-signing.keystore
+storePassword=android
+keyAlias=androiddebugkey
+keyPassword=android
+```
+
+Die Schlüsseldatei selbst gehört nach `app/signing/mystrom-signing.keystore`.
+
 Der API-Teil der App wird bei jedem Build aus `server/openapi.json` erzeugt. Ändert sich die Server-API, zuerst im Ordner `server` die Spezifikation neu schreiben:
 
 ```bash

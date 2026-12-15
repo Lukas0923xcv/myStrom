@@ -46,6 +46,7 @@ import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.common.LoadingBox
 import com.serverlukas.mystrom.ui.common.Names
 import com.serverlukas.mystrom.ui.common.NumberField
+import com.serverlukas.mystrom.ui.common.OnResume
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.SelectField
 import com.serverlukas.mystrom.ui.common.actionLabel
@@ -63,6 +64,7 @@ fun SchedulesScreen(
     val snackbar = remember { SnackbarHostState() }
     var timerDialog by rememberSaveable { mutableStateOf(false) }
     CollectMessages(vm.messages, snackbar)
+    OnResume(vm::refresh)
     Scaffold(
         topBar = {
             TopAppBar(

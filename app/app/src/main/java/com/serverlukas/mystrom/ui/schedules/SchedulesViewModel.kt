@@ -8,12 +8,16 @@ import com.serverlukas.mystrom.api.models.SchedulePatch
 import com.serverlukas.mystrom.api.models.TimerIn
 import com.serverlukas.mystrom.api.models.TimerOut
 import com.serverlukas.mystrom.data.AppError
+import com.serverlukas.mystrom.data.LiveUpdates
+import com.serverlukas.mystrom.data.isTimerAlreadyFinished
 import com.serverlukas.mystrom.data.MyStromRepository
 import com.serverlukas.mystrom.data.toAppError
 import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.common.Names
 import com.serverlukas.mystrom.ui.overview.UiMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,7 +38,10 @@ data class SchedulesState(
 )
 
 @HiltViewModel
-class SchedulesViewModel @Inject constructor(private val repository: MyStromRepository) : ViewModel() {
+class SchedulesViewModel @Inject constructor(
+    private val repository: MyStromRepository,
+    live: LiveUpdates,
+) : ViewModel() {
     private val local = MutableStateFlow(SchedulesState())
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 4)
     val messages: SharedFlow<UiMessage> = _messages
@@ -44,7 +51,14 @@ class SchedulesViewModel @Inject constructor(private val repository: MyStromRepo
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SchedulesState())
 
     init {
-        refresh()
+        // Timers and schedules run on the server; reload when it reports one.
+        viewModelScope.launch {
+            live.events.collect { e ->
+                if (e.source == "timer" || e.source == "schedule" || e.type.startsWith("timer_") || e.type.startsWith("schedule_")) {
+                    refresh()
+                }
+            }
+        }
     }
 
     fun refresh() {
@@ -56,8 +70,23 @@ class SchedulesViewModel @Inject constructor(private val repository: MyStromRepo
                 if (repository.scenes.value == null) repository.refreshScenes()
                 repository.schedules() to repository.timers()
             }
-            result.onSuccess { (s, t) -> local.update { it.copy(refreshing = false, schedules = s, timers = t, error = null) } }
+            result.onSuccess { (s, t) ->
+                local.update { it.copy(refreshing = false, schedules = s, timers = t, error = null) }
+                reloadWhenDue(t)
+            }
                 .onFailure { e -> local.update { it.copy(refreshing = false, error = e.toAppError()) } }
+        }
+    }
+
+    private var dueJob: Job? = null
+
+    /** A timer whose action changes nothing sends no event, so also reload once the next one is due. */
+    private fun reloadWhenDue(timers: List<TimerOut>) {
+        dueJob?.cancel()
+        val next = timers.minOfOrNull { it.dueAt.toInstant().toEpochMilli() } ?: return
+        dueJob = viewModelScope.launch {
+            delay((next - System.currentTimeMillis()).coerceAtLeast(0) + 3_000)
+            refresh()
         }
     }
 
@@ -70,7 +99,10 @@ class SchedulesViewModel @Inject constructor(private val repository: MyStromRepo
     fun cancelTimer(timer: TimerOut) = viewModelScope.launch {
         runCatching { repository.cancelTimer(timer.id) }
             .onSuccess { local.update { s -> s.copy(timers = s.timers.filterNot { it.id == timer.id }) } }
-            .onFailure { _messages.tryEmit(UiMessage.Error(it.toAppError())) }
+            .onFailure { e ->
+                val error = e.toAppError()
+                if (error.isTimerAlreadyFinished()) refresh() else _messages.tryEmit(UiMessage.Error(error))
+            }
     }
 
     fun createTimer(targetType: String, targetId: Int, action: String, minutes: Int) = viewModelScope.launch {

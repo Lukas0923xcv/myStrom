@@ -63,10 +63,6 @@ class OverviewViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewState())
 
-    init {
-        refresh()
-    }
-
     fun refresh() {
         local.update { it.copy(refreshing = true) }
         viewModelScope.launch {

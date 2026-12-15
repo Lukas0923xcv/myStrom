@@ -63,6 +63,7 @@ import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.common.LineChart
 import com.serverlukas.mystrom.ui.common.LoadingBox
 import com.serverlukas.mystrom.ui.common.Names
+import com.serverlukas.mystrom.ui.common.OnResume
 import com.serverlukas.mystrom.ui.common.ruleSummary
 import com.serverlukas.mystrom.ui.common.ruleTypeLabel
 import com.serverlukas.mystrom.ui.common.scheduleSummary
@@ -91,6 +92,7 @@ fun DeviceDetailScreen(
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    OnResume(vm::refresh)
     val res = LocalResources.current
     LaunchedEffect(Unit) {
         vm.messages.collect { msg ->

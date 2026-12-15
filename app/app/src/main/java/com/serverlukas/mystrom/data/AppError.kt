@@ -66,3 +66,6 @@ fun Throwable.toAppError(): AppError = when (this) {
     is IOException -> AppError.ServerUnreachable
     else -> AppError.Server(0, null, message)
 }
+
+/** The server already ran or cancelled the timer; for the user it is gone either way. */
+fun AppError.isTimerAlreadyFinished(): Boolean = this is AppError.Server && status == 409 && code == "timer_not_pending"

@@ -59,6 +59,7 @@ import com.serverlukas.mystrom.ui.common.Banner
 import com.serverlukas.mystrom.ui.common.DeviceIcon
 import com.serverlukas.mystrom.ui.common.ErrorState
 import com.serverlukas.mystrom.ui.common.LoadingBox
+import com.serverlukas.mystrom.ui.common.OnResume
 import com.serverlukas.mystrom.ui.common.SectionTitle
 import com.serverlukas.mystrom.ui.common.message
 import com.serverlukas.mystrom.ui.common.watts
@@ -74,6 +75,7 @@ fun OverviewScreen(
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    OnResume(vm::refresh)
     val res = LocalResources.current
     LaunchedEffect(Unit) {
         vm.messages.collect { msg ->

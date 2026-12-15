@@ -18,6 +18,7 @@ import com.serverlukas.mystrom.data.LiveUpdates
 import com.serverlukas.mystrom.data.MyStromRepository
 import com.serverlukas.mystrom.data.SwitchAction
 import com.serverlukas.mystrom.data.chartResolution
+import com.serverlukas.mystrom.data.isTimerAlreadyFinished
 import com.serverlukas.mystrom.data.toAppError
 import com.serverlukas.mystrom.ui.common.Fmt
 import com.serverlukas.mystrom.ui.nav.DeviceRoute
@@ -80,7 +81,6 @@ class DeviceDetailViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState())
 
     init {
-        refresh()
         loadLiveSeed()
         viewModelScope.launch {
             live.deviceUpdates.filter { it.id == deviceId }.collect { addLivePoint(it) }
@@ -199,7 +199,14 @@ class DeviceDetailViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { repository.cancelTimer(timer.id) }
                 .onSuccess { local.update { it.copy(timers = it.timers.filterNot { t -> t.id == timer.id }) } }
-                .onFailure { _messages.tryEmit(UiMessage.Error(it.toAppError())) }
+                .onFailure { e ->
+                    val error = e.toAppError()
+                    if (error.isTimerAlreadyFinished()) {
+                        local.update { it.copy(timers = it.timers.filterNot { t -> t.id == timer.id }) }
+                    } else {
+                        _messages.tryEmit(UiMessage.Error(error))
+                    }
+                }
         }
     }
 

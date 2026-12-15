@@ -38,10 +38,6 @@ class GroupsViewModel @Inject constructor(private val repository: MyStromReposit
         l.copy(groups = g, scenes = s)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupsState())
 
-    init {
-        refresh()
-    }
-
     fun refresh() {
         local.update { it.copy(refreshing = true) }
         viewModelScope.launch {

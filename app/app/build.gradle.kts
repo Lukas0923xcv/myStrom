@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 
 plugins {
@@ -46,6 +47,14 @@ val generateApi = tasks.register<GenerateTask>("generateApi") {
     generateModelDocumentation.set(false)
 }
 
+// Android only installs an update over an app signed with the same key, and
+// keeps its data (server address, encrypted API key) only then. Builds on a
+// fresh machine would otherwise use a new random debug key. The key and this
+// file stay out of git because the repository is public.
+val signingProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use(::load) }
+}
+
 android {
     namespace = "com.serverlukas.mystrom"
     compileSdk {
@@ -58,13 +67,28 @@ android {
         applicationId = "com.serverlukas.mystrom"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (signingProps != null) {
+            create("shared") {
+                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfigs.findByName("shared")?.let { signingConfig = it }
+        }
         release {
+            signingConfigs.findByName("shared")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -24,4 +24,6 @@ app/app/build/
 .kotlin/
 captures/
 *.keystore
+keystore.properties
+app/signing/
 *.jks
