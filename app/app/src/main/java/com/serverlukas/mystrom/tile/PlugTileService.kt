@@ -83,7 +83,9 @@ class PlugTileService : TileService() {
             }
             device == null || offline || device.state.online == false -> {
                 tile.label = device?.name ?: getString(R.string.tile_label)
-                tile.state = Tile.STATE_UNAVAILABLE
+                // Not STATE_UNAVAILABLE: Android ignores taps on unavailable tiles,
+                // so one timeout would leave the tile dead until the shade reopens.
+                tile.state = Tile.STATE_INACTIVE
                 setSubtitle(tile, getString(R.string.badge_offline))
             }
             else -> {

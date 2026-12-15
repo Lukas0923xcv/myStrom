@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -59,7 +60,8 @@ class WidgetUpdater @Inject constructor(
         if (ids.isEmpty()) return
         val result = runCatching {
             val devices = repository.refreshDevices()
-            val groups = repository.groups.value ?: repository.refreshGroups()
+            // Always reload: group membership may have changed on another phone.
+            val groups = if (needsGroups(ids)) repository.refreshGroups() else repository.groups.value.orEmpty()
             devices to groups
         }
         val error = result.exceptionOrNull()?.toAppError()?.toWidgetError()
@@ -69,9 +71,19 @@ class WidgetUpdater @Inject constructor(
 
     private suspend fun renderFromCache() {
         val devices = repository.devices.value ?: return
-        val groups = repository.groups.value.orEmpty()
-        allIds().forEach { (widget, id) -> render(widget, id, devices, groups, null, System.currentTimeMillis()) }
+        val groups = repository.groups.value
+        allIds().forEach { (widget, id) ->
+            // Without the group list a group widget would be drawn empty; wait for refreshAll.
+            if (groups == null && configOf(id) is WidgetConfig.Group) return@forEach
+            render(widget, id, devices, groups.orEmpty(), null, System.currentTimeMillis())
+        }
     }
+
+    private suspend fun configOf(id: GlanceId): WidgetConfig? =
+        WidgetState.read(getAppWidgetState(context, PreferencesGlanceStateDefinition, id)).config
+
+    private suspend fun needsGroups(ids: List<Pair<GlanceAppWidget, GlanceId>>): Boolean =
+        ids.any { (_, id) -> configOf(id) is WidgetConfig.Group }
 
     private suspend fun render(
         widget: GlanceAppWidget,
@@ -165,6 +177,7 @@ private fun DeviceOut.toItem() = WidgetItem(
 
 private fun AppError.toWidgetError(): WidgetError? = when (this) {
     AppError.ServerUnreachable, AppError.NotConfigured -> WidgetError.UNREACHABLE
-    AppError.Unauthorized, is AppError.RateLimited -> WidgetError.UNAUTHORIZED
+    AppError.Unauthorized -> WidgetError.UNAUTHORIZED
+    is AppError.RateLimited -> WidgetError.RATE_LIMITED
     else -> null
 }

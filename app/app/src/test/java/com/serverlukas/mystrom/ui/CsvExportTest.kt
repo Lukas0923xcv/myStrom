@@ -20,6 +20,6 @@ class CsvExportTest {
         val lines = historyCsv("H", data).removePrefix("\uFEFF").split("\r\n")
         assertEquals("H", lines[0])
         // 01:55 UTC is 03:55 in Zurich after the switch to summer time.
-        assertEquals("2026-03-29 03:55;12.5;0;2000;1.25;;300", lines[1])
+        assertEquals("2026-03-29 03:55;+02:00;12.5;0;2000;1.25;;300", lines[1])
     }
 }

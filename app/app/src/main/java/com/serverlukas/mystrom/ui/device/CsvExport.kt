@@ -20,7 +20,10 @@ fun historyCsv(header: String, data: HistoryOut): String = buildString {
     append(header).append("\r\n")
     fun n(v: Double?) = v?.let { "%.3f".format(java.util.Locale.ROOT, it).trimEnd('0').trimEnd('.') } ?: ""
     for (p in data.points) {
-        append(p.ts.atZoneSameInstant(Fmt.zone).format(CSV_TIME)).append(';')
+        val local = p.ts.atZoneSameInstant(Fmt.zone)
+        append(local.format(CSV_TIME)).append(';')
+        // The offset tells the two 02:00-03:00 hours of the autumn DST change apart.
+        append(local.offset.id.replace("Z", "+00:00")).append(';')
         append(n(p.powerAvgW)).append(';')
         append(n(p.powerMinW)).append(';')
         append(n(p.powerMaxW)).append(';')

@@ -102,6 +102,10 @@ class SettingsViewModel @Inject constructor(
             _messages.tryEmit(UiMessage.Text(R.string.setup_key_missing))
             return null
         }
+        if (!SettingsRepository.isValidKey(key)) {
+            _messages.tryEmit(UiMessage.Text(R.string.setup_key_invalid))
+            return null
+        }
         return ServerConfig(url, key)
     }
 

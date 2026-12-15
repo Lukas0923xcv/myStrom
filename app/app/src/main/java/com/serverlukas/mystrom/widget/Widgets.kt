@@ -183,6 +183,7 @@ private fun ErrorLine(data: WidgetData) {
     val text = when {
         error == WidgetError.UNREACHABLE -> ctx.getString(R.string.widget_error_unreachable)
         error == WidgetError.UNAUTHORIZED -> ctx.getString(R.string.widget_error_unauthorized)
+        error == WidgetError.RATE_LIMITED -> ctx.getString(R.string.widget_error_rate_limited)
         error == WidgetError.SWITCH_FAILED -> ctx.getString(R.string.widget_error_failed)
         else -> null
     }

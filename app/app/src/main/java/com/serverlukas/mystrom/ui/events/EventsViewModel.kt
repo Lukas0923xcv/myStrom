@@ -7,6 +7,7 @@ import com.serverlukas.mystrom.api.models.EventOut
 import com.serverlukas.mystrom.data.AppError
 import com.serverlukas.mystrom.data.LiveUpdates
 import com.serverlukas.mystrom.data.MyStromRepository
+import com.serverlukas.mystrom.data.isCancellation
 import com.serverlukas.mystrom.data.toAppError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -44,6 +45,7 @@ class EventsViewModel @Inject constructor(
 ) : ViewModel() {
     private val local = MutableStateFlow(EventsState())
     private var loadJob: Job? = null
+    private var moreJob: Job? = null
 
     val state: StateFlow<EventsState> = combine(local, repository.devices) { l, d -> l.copy(devices = d.orEmpty()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EventsState())
@@ -74,6 +76,7 @@ class EventsViewModel @Inject constructor(
     /** Only a pull by the user shows the spinner; automatic reloads stay quiet. */
     fun refresh(userInitiated: Boolean = false) {
         loadJob?.cancel()
+        moreJob?.cancel()
         if (userInitiated) local.update { it.copy(refreshing = true) }
         loadJob = viewModelScope.launch {
             val s = local.value
@@ -82,7 +85,7 @@ class EventsViewModel @Inject constructor(
                 repository.events(null, s.deviceFilter, s.typeFilter)
             }
                 .onSuccess { p -> local.update { it.copy(items = p.items, nextBeforeId = p.nextBeforeId, refreshing = false, error = null) } }
-                .onFailure { e -> local.update { it.copy(refreshing = false, error = e.toAppError()) } }
+                .onFailure { e -> if (!e.isCancellation()) local.update { it.copy(refreshing = false, error = e.toAppError()) } }
         }
     }
 
@@ -91,12 +94,16 @@ class EventsViewModel @Inject constructor(
         val before = s.nextBeforeId ?: return
         if (s.loadingMore) return
         local.update { it.copy(loadingMore = true) }
-        viewModelScope.launch {
+        moreJob = viewModelScope.launch {
             runCatching { repository.events(before, s.deviceFilter, s.typeFilter) }
                 .onSuccess { p ->
-                    local.update { it.copy(items = it.items.orEmpty() + p.items, nextBeforeId = p.nextBeforeId, loadingMore = false) }
+                    local.update {
+                        // The filter changed meanwhile: this page belongs to the old list.
+                        if (it.deviceFilter != s.deviceFilter || it.typeFilter != s.typeFilter) return@update it.copy(loadingMore = false)
+                        it.copy(items = it.items.orEmpty() + p.items, nextBeforeId = p.nextBeforeId, loadingMore = false)
+                    }
                 }
-                .onFailure { e -> local.update { it.copy(loadingMore = false, error = e.toAppError()) } }
+                .onFailure { e -> if (!e.isCancellation()) local.update { it.copy(loadingMore = false, error = e.toAppError()) } }
         }
     }
 }

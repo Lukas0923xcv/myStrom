@@ -64,6 +64,7 @@
     <string name="setup_invalid_url">Ungültige Adresse.</string>
     <string name="setup_http_public">Unverschlüsselt (http://) geht nur im Heimnetz. Von aussen bitte https:// über den Cloudflare Tunnel verwenden, sonst wäre der API-Schlüssel mitlesbar.</string>
     <string name="setup_key_missing">Bitte den API-Schlüssel eingeben.</string>
+    <string name="setup_key_invalid">Der API-Schlüssel enthält ungültige Zeichen (z. B. einen Zeilenumbruch). Bitte nochmals einfügen.</string>
     <string name="setup_save">Speichern und weiter</string>
     <string name="cd_show_key">Schlüssel anzeigen</string>
     <string name="cd_hide_key">Schlüssel verbergen</string>
@@ -122,7 +123,7 @@
     <string name="history_max">Max. %1$s</string>
     <string name="history_empty">Keine Daten für diesen Zeitraum</string>
     <string name="export_csv">Verlauf als CSV teilen</string>
-    <string name="export_csv_header">Zeit;Leistung Durchschnitt (W);Leistung Minimum (W);Leistung Maximum (W);Energie (Wh);Temperatur (°C);Eingeschaltet (s)</string>
+    <string name="export_csv_header">Zeit;UTC-Offset;Leistung Durchschnitt (W);Leistung Minimum (W);Leistung Maximum (W);Energie (Wh);Temperatur (°C);Eingeschaltet (s)</string>
     <string name="export_chooser">Verlauf teilen</string>
     <string name="week_label">KW %1$d, %2$s – %3$s</string>
     <string name="cd_previous_period">Vorheriger Zeitraum</string>
@@ -390,6 +391,7 @@
     <string name="widget_error_unreachable">Server nicht erreichbar</string>
     <string name="widget_error_unauthorized">API-Schlüssel ungültig</string>
     <string name="widget_error_failed">Schalten fehlgeschlagen</string>
+    <string name="widget_error_rate_limited">Zu viele Fehlversuche, bitte warten</string>
     <string name="widget_updated">Stand %1$s</string>
     <string name="widget_device_gone">Gerät nicht mehr vorhanden</string>
 </resources>

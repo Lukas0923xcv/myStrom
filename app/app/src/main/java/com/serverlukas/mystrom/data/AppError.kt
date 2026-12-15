@@ -3,6 +3,7 @@ package com.serverlukas.mystrom.data
 import com.serverlukas.mystrom.api.models.ErrorResponse
 import retrofit2.Response
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Everything the UI needs to tell apart; each maps to one German message. */
 sealed interface AppError {
@@ -26,6 +27,9 @@ private val errorJson = MyStromJson.json
 suspend fun <T> apiCall(block: suspend () -> Response<T>): T {
     val response = try {
         block()
+    } catch (e: CancellationException) {
+        // A cancelled request (screen left, filter changed) is not a failure.
+        throw e
     } catch (e: IOException) {
         throw ApiException(AppError.ServerUnreachable)
     } catch (e: ApiException) {
@@ -60,6 +64,9 @@ fun errorFrom(response: Response<*>): AppError {
         else -> AppError.Server(response.code(), code, body?.message)
     }
 }
+
+/** True for coroutine cancellation, which callers should ignore rather than show. */
+fun Throwable.isCancellation(): Boolean = this is CancellationException
 
 fun Throwable.toAppError(): AppError = when (this) {
     is ApiException -> error

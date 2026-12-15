@@ -76,11 +76,27 @@ class SettingsRepository @Inject constructor(
             return isHomeNetworkHost(uri.host ?: return false)
         }
 
+        /**
+         * The key goes into an HTTP header, which only allows printable ASCII;
+         * anything else (a pasted line break, an umlaut) would crash OkHttp.
+         */
+        fun isValidKey(key: String): Boolean = key.isNotEmpty() && key.all { it in '!'..'~' }
+
         fun isHomeNetworkHost(rawHost: String): Boolean {
             val host = rawHost.lowercase().trim('[', ']')
-            if (!host.contains('.') && !host.contains(':')) return true // single label, e.g. "nas"
+            if (!host.contains('.') && !host.contains(':')) {
+                // A single label like "nas" is local, but "3627733018" or
+                // "0x08080808" are public IPs in disguise.
+                val numeric = host.all { it.isDigit() } || host.startsWith("0x")
+                return !numeric && host.isNotEmpty()
+            }
             if (LOCAL_SUFFIXES.any { host.endsWith(it) }) return true
-            val v4 = host.split('.').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 4 && host.count { c -> c == '.' } == 3 }
+            val parts = host.split('.')
+            // Leading zeros mean octal to some resolvers: "010.0.0.1" may be 8.0.0.1.
+            if (parts.all { p -> p.isNotEmpty() && p.all { it.isDigit() } } && parts.any { it.length > 1 && it.startsWith('0') }) {
+                return false
+            }
+            val v4 = parts.mapNotNull { it.toIntOrNull() }.takeIf { it.size == 4 && parts.size == 4 }
             if (v4 != null) {
                 val (a, b) = v4
                 return a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||

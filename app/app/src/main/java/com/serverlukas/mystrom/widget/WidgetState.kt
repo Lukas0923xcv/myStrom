@@ -28,7 +28,7 @@ data class WidgetItem(
     val busy: Boolean = false,
 )
 
-enum class WidgetError { UNREACHABLE, UNAUTHORIZED, SWITCH_FAILED }
+enum class WidgetError { UNREACHABLE, UNAUTHORIZED, RATE_LIMITED, SWITCH_FAILED }
 
 data class WidgetData(
     val config: WidgetConfig?,

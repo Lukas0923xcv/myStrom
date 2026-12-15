@@ -19,6 +19,7 @@ import com.serverlukas.mystrom.data.MyStromRepository
 import com.serverlukas.mystrom.data.SettingsRepository
 import com.serverlukas.mystrom.data.SwitchAction
 import com.serverlukas.mystrom.data.chartResolution
+import com.serverlukas.mystrom.data.isCancellation
 import com.serverlukas.mystrom.data.isTimerAlreadyFinished
 import com.serverlukas.mystrom.data.toAppError
 import com.serverlukas.mystrom.ui.common.Fmt
@@ -168,8 +169,12 @@ class DeviceDetailViewModel @Inject constructor(
         local.update { it.copy(history = it.history.copy(loading = true, error = null)) }
         historyJob = viewModelScope.launch {
             runCatching { repository.history(deviceId, h.range, h.date, h.range.chartResolution()) }
-                .onSuccess { d -> local.update { it.copy(history = it.history.copy(loading = false, data = d)) } }
-                .onFailure { e -> local.update { it.copy(history = it.history.copy(loading = false, error = e.toAppError())) } }
+                .onSuccess { d -> local.update { it.copy(history = it.history.copy(loading = false, data = d, error = null)) } }
+                .onFailure { e ->
+                    // A newer request replaced this one; its result will arrive instead.
+                    if (e.isCancellation()) return@onFailure
+                    local.update { it.copy(history = it.history.copy(loading = false, error = e.toAppError())) }
+                }
         }
     }
 

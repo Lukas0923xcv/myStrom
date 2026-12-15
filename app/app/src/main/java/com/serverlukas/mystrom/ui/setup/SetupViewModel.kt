@@ -52,6 +52,7 @@ class SetupViewModel @Inject constructor(
             url == null -> R.string.setup_invalid_url
             !SettingsRepository.isAllowed(url) -> R.string.setup_http_public
             s.key.isBlank() -> R.string.setup_key_missing
+            !SettingsRepository.isValidKey(s.key) -> R.string.setup_key_invalid
             else -> null
         }
         if (error != null) {
