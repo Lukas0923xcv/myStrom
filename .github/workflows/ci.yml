@@ -40,6 +40,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Fewer downloads from Maven Central, which sometimes answers 429.
+          cache: gradle
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -56,7 +58,10 @@ jobs:
         env:
           MYSTROM_PYTHON: /tmp/server-venv/bin/python
           MYSTROM_SERVER_DIR: ${{ github.workspace }}/server
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+        # One retry: dependency downloads occasionally hit rate limits.
+        run: |
+          ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug \
+            || ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
       - name: Screenshots and reports
         if: always()
         uses: actions/upload-artifact@v4
