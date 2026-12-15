@@ -46,6 +46,7 @@ install_venv
 install -m 644 "$SRC_DIR/server/systemd/mystrom-server.service" "$UNIT"
 
 if has_systemd; then
+    systemctl daemon-reload
     systemctl stop "$SERVICE" || true
 fi
 
