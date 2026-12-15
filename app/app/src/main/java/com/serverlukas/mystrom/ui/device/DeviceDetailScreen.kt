@@ -46,7 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -91,13 +91,13 @@ fun DeviceDetailScreen(
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val ctx = LocalContext.current
+    val res = LocalResources.current
     LaunchedEffect(Unit) {
         vm.messages.collect { msg ->
             snackbar.showSnackbar(
                 when (msg) {
-                    is UiMessage.Error -> msg.error.message(ctx)
-                    is UiMessage.Text -> ctx.getString(msg.res, *msg.args.toTypedArray())
+                    is UiMessage.Error -> msg.error.message(res)
+                    is UiMessage.Text -> res.getString(msg.res, *msg.args.toTypedArray())
                 },
             )
         }

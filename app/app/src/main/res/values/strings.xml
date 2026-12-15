@@ -7,15 +7,12 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="action_delete">Löschen</string>
     <string name="action_retry">Erneut versuchen</string>
-    <string name="action_add">Hinzufügen</string>
     <string name="action_edit">Bearbeiten</string>
     <string name="action_back">Zurück</string>
-    <string name="action_close">Schliessen</string>
     <string name="action_on">Ein</string>
     <string name="action_off">Aus</string>
     <string name="action_toggle">Umschalten</string>
     <string name="action_activate">Aktivieren</string>
-    <string name="loading">Wird geladen …</string>
     <string name="none">Keine</string>
     <string name="optional_suffix">(optional)</string>
     <string name="saved">Gespeichert</string>
@@ -46,7 +43,6 @@
     <string name="error_validation">Ungültige Eingabe: %1$s</string>
     <string name="error_validation_generic">Ungültige Eingabe.</string>
     <string name="error_server">Serverfehler (%1$d): %2$s</string>
-    <string name="error_unknown">Unbekannter Fehler.</string>
 
     <!-- Navigation -->
     <string name="nav_overview">Übersicht</string>
@@ -328,4 +324,25 @@
     <string name="settings_logout">Verbindung entfernen</string>
     <string name="settings_logout_confirm">Server-Adresse und API-Schlüssel von diesem Handy löschen? Auf dem Server ändert sich nichts.</string>
     <string name="settings_app_version">App-Version %1$s</string>
+
+    <!-- Widgets -->
+    <string name="widget_small_name">Stecker</string>
+    <string name="widget_small_description">Ein Stecker: Leistung anzeigen, mit Tippen ein- und ausschalten</string>
+    <string name="widget_multi_name">Mehrere Stecker</string>
+    <string name="widget_multi_description">Mehrere Stecker oder eine Gruppe, jeweils mit Schalter und Leistung</string>
+    <string name="widget_config_title">Widget einrichten</string>
+    <string name="widget_pick_device">Welcher Stecker?</string>
+    <string name="widget_pick_devices">Welche Stecker?</string>
+    <string name="widget_or_group">Oder eine ganze Gruppe</string>
+    <string name="widget_mode_devices">Einzelne Stecker</string>
+    <string name="widget_mode_group">Gruppe</string>
+    <string name="widget_create">Widget erstellen</string>
+    <string name="widget_pick_something">Bitte mindestens einen Stecker oder eine Gruppe wählen.</string>
+    <string name="widget_not_configured">Tippen, um die App zu öffnen</string>
+    <string name="widget_setup_app_first">Richte zuerst die App ein, dann das Widget.</string>
+    <string name="widget_error_unreachable">Server nicht erreichbar</string>
+    <string name="widget_error_unauthorized">API-Schlüssel ungültig</string>
+    <string name="widget_error_failed">Schalten fehlgeschlagen</string>
+    <string name="widget_updated">Stand %1$s</string>
+    <string name="widget_device_gone">Gerät nicht mehr vorhanden</string>
 </resources>

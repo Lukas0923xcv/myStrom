@@ -1,8 +1,8 @@
 package com.serverlukas.mystrom.ui.common
 
-import android.content.Context
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import com.serverlukas.mystrom.R
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -28,51 +28,51 @@ object Fmt {
             maximumFractionDigits = decimals
         }.format(value)
 
-    fun watts(ctx: Context, w: Double?): String {
+    fun watts(res: Resources, w: Double?): String {
         if (w == null) return "–"
         val decimals = if (w < 10) 1 else 0
-        return ctx.getString(R.string.fmt_watts, number(w, decimals))
+        return res.getString(R.string.fmt_watts, number(w, decimals))
     }
 
-    fun kwh(ctx: Context, kwh: Double): String {
+    fun kwh(res: Resources, kwh: Double): String {
         val decimals = when {
             kwh < 10 -> 2
             kwh < 100 -> 1
             else -> 0
         }
-        return ctx.getString(R.string.fmt_kwh, number(kwh, decimals))
+        return res.getString(R.string.fmt_kwh, number(kwh, decimals))
     }
 
-    fun wh(ctx: Context, wh: Double): String =
-        if (wh >= 1000) kwh(ctx, wh / 1000) else ctx.getString(R.string.fmt_wh, number(wh, 0))
+    fun wh(res: Resources, wh: Double): String =
+        if (wh >= 1000) kwh(res, wh / 1000) else res.getString(R.string.fmt_wh, number(wh, 0))
 
-    fun celsius(ctx: Context, c: Double?): String =
-        if (c == null) "–" else ctx.getString(R.string.fmt_celsius, number(c, 1))
+    fun celsius(res: Resources, c: Double?): String =
+        if (c == null) "–" else res.getString(R.string.fmt_celsius, number(c, 1))
 
     /** "Heute, 14:05", "Gestern, 22:10" or "12.12.2026, 08:00". */
-    fun dateTime(ctx: Context, t: OffsetDateTime): String {
+    fun dateTime(res: Resources, t: OffsetDateTime): String {
         val local = t.atZoneSameInstant(zone)
         val today = LocalDate.now(zone)
         val day = when (local.toLocalDate()) {
-            today -> ctx.getString(R.string.today)
-            today.minusDays(1) -> ctx.getString(R.string.yesterday)
-            today.plusDays(1) -> ctx.getString(R.string.tomorrow)
+            today -> res.getString(R.string.today)
+            today.minusDays(1) -> res.getString(R.string.yesterday)
+            today.plusDays(1) -> res.getString(R.string.tomorrow)
             else -> local.format(date)
         }
-        return ctx.getString(R.string.fmt_date_time, day, local.format(time))
+        return res.getString(R.string.fmt_date_time, day, local.format(time))
     }
 
     fun time(t: OffsetDateTime): String = t.atZoneSameInstant(zone).format(time)
 }
 
 @Composable
-fun watts(w: Double?): String = Fmt.watts(LocalContext.current, w)
+fun watts(w: Double?): String = Fmt.watts(LocalResources.current, w)
 
 @Composable
-fun kwh(v: Double): String = Fmt.kwh(LocalContext.current, v)
+fun kwh(v: Double): String = Fmt.kwh(LocalResources.current, v)
 
 @Composable
-fun celsius(c: Double?): String = Fmt.celsius(LocalContext.current, c)
+fun celsius(c: Double?): String = Fmt.celsius(LocalResources.current, c)
 
 @Composable
-fun dateTime(t: OffsetDateTime): String = Fmt.dateTime(LocalContext.current, t)
+fun dateTime(t: OffsetDateTime): String = Fmt.dateTime(LocalResources.current, t)
