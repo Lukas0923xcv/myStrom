@@ -67,6 +67,10 @@ fi
 
 run_migrations
 
+# Installs before 0.2 created the database world-readable (the folder itself
+# was already closed); tighten existing files too.
+chmod -R o-rwx "$DATA_DIR"
+
 if has_systemd; then
     info "Restarting $SERVICE"
     start_service

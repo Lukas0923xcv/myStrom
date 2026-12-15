@@ -39,13 +39,19 @@ async def require_api_key(
 ) -> None:
     ctx = get_ctx(request)
     ip = client_ip(request, ctx)
+    valid = credentials is not None and ctx.settings.check_api_key(credentials.credentials)
+    if valid:
+        # The right key always works, even from a blocked address. Otherwise
+        # anyone could lock the owner out, e.g. when all tunnel traffic
+        # arrives from one address. Guessing a 256-bit key is hopeless
+        # either way; the block only slows down noise.
+        ctx.limiter.record_success(ip)
+        return
     wait = ctx.limiter.retry_after(ip)
     if wait > 0:
         raise AppError(
             429, "too_many_failed_attempts", "too many failed authentication attempts",
             {"retry_after_seconds": math.ceil(wait)}, headers={"Retry-After": str(math.ceil(wait))},
         )
-    if credentials is None or not ctx.settings.check_api_key(credentials.credentials):
-        ctx.limiter.record_failure(ip)
-        raise AppError(401, "unauthorized", "missing or invalid API key", headers={"WWW-Authenticate": "Bearer"})
-    ctx.limiter.record_success(ip)
+    ctx.limiter.record_failure(ip)
+    raise AppError(401, "unauthorized", "missing or invalid API key", headers={"WWW-Authenticate": "Bearer"})

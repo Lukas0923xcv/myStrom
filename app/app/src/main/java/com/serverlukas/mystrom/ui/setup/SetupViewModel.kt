@@ -50,6 +50,7 @@ class SetupViewModel @Inject constructor(
         val url = SettingsRepository.normalizeUrl(s.url)
         val error = when {
             url == null -> R.string.setup_invalid_url
+            !SettingsRepository.isAllowed(url) -> R.string.setup_http_public
             s.key.isBlank() -> R.string.setup_key_missing
             else -> null
         }

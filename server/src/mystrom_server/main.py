@@ -14,6 +14,7 @@ from .api import stream as stream_api
 from .api import system as system_api
 from .api.deps import require_api_key
 from .api.errors import ERROR_RESPONSES, install_error_handlers
+from .api.middleware import SecurityHeadersMiddleware
 from .config import Settings
 from .context import AppContext
 from .schemas import ErrorResponse, HealthOut
@@ -52,6 +53,8 @@ def create_app(
         default_response_class=JSONResponse,
     )
     install_error_handlers(app)
+
+    app.add_middleware(SecurityHeadersMiddleware)
 
     @app.get(
         "/healthz", response_model=HealthOut, tags=["system"], operation_id="health",

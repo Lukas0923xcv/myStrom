@@ -70,8 +70,13 @@ class WidgetConfigActivity : ComponentActivity() {
             finish()
             return
         }
-        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider?.className
-        val single = provider == SmallPlugWidgetReceiver::class.java.name
+        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
+        // The activity is exported for the launcher; only configure our own widgets.
+        if (provider == null || provider.packageName != packageName) {
+            finish()
+            return
+        }
+        val single = provider.className == SmallPlugWidgetReceiver::class.java.name
         setContent {
             MyStromTheme {
                 val scope = rememberCoroutineScope()

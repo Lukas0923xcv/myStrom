@@ -64,6 +64,10 @@ class SettingsViewModel @Inject constructor(
             _messages.tryEmit(UiMessage.Text(R.string.setup_invalid_url))
             return null
         }
+        if (!SettingsRepository.isAllowed(url)) {
+            _messages.tryEmit(UiMessage.Text(R.string.setup_http_public))
+            return null
+        }
         val key = s.key.ifBlank { settings.current()?.apiKey.orEmpty() }
         if (key.isBlank()) {
             _messages.tryEmit(UiMessage.Text(R.string.setup_key_missing))

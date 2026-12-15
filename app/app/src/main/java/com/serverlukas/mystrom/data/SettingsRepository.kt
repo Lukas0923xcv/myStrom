@@ -45,6 +45,37 @@ class SettingsRepository @Inject constructor(
         private val URL = stringPreferencesKey("server_url")
         private val KEY = stringPreferencesKey("api_key_encrypted")
 
+        /**
+         * Plain http is only acceptable inside the home network: everywhere
+         * else the bearer key would travel readable by anyone on the path.
+         * Decided from the address itself, without DNS, so a public name
+         * cannot sneak through by resolving to a private address.
+         */
+        fun isAllowed(url: String): Boolean {
+            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+            if (uri.scheme == "https") return true
+            if (uri.scheme != "http") return false
+            return isHomeNetworkHost(uri.host ?: return false)
+        }
+
+        fun isHomeNetworkHost(rawHost: String): Boolean {
+            val host = rawHost.lowercase().trim('[', ']')
+            if (!host.contains('.') && !host.contains(':')) return true // single label, e.g. "nas"
+            if (LOCAL_SUFFIXES.any { host.endsWith(it) }) return true
+            val v4 = host.split('.').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 4 && host.count { c -> c == '.' } == 3 }
+            if (v4 != null) {
+                val (a, b) = v4
+                return a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+                    (a == 169 && b == 254) || (a == 100 && b in 64..127)
+            }
+            if (host.contains(':')) {
+                return host == "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")
+            }
+            return false
+        }
+
+        private val LOCAL_SUFFIXES = listOf(".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain", ".fritz.box")
+
         /** Accepts "mystrom.example.com" as well as full URLs; Retrofit needs the trailing slash. */
         fun normalizeUrl(input: String): String? {
             var url = input.trim()

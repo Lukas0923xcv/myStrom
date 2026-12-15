@@ -8,11 +8,15 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
 from ..context import AppContext
+from ..errors import AppError
 from .deps import get_ctx
 
 router = APIRouter(tags=["live"])
 
 KEEPALIVE_S = 15.0
+# Each stream holds a queue and a connection; a handful of phones and widgets
+# need far fewer. The cap keeps a leaked key from exhausting the server.
+MAX_STREAMS = 20
 
 
 def sse(kind: str, data: dict) -> str:
@@ -60,8 +64,10 @@ async def stream(
     device_id: int | None = Query(None, description="Only this device"),
     ctx: AppContext = Depends(get_ctx),
 ) -> StreamingResponse:
+    if ctx.bus.subscriber_count >= MAX_STREAMS:
+        raise AppError(503, "too_many_streams", "too many open live streams", headers={"Retry-After": "30"})
     return StreamingResponse(
         event_stream(ctx, device_id, request.is_disconnected),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={"Cache-Control": "no-cache, no-store", "X-Accel-Buffering": "no"},
     )

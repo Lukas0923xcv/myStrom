@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
 from collections import deque
 
 from ..clock import Clock
+
+log = logging.getLogger(__name__)
 
 
 class FailedAuthLimiter:
@@ -44,6 +47,8 @@ class FailedAuthLimiter:
         if len(q) >= self.max_failures:
             self._blocked_until[ip] = now + self.block_s
             q.clear()
+            # One line per block, so tools like fail2ban can pick it up.
+            log.warning("blocking %s for %ss after %s failed authentication attempts", ip, int(self.block_s), self.max_failures)
 
     def record_success(self, ip: str) -> None:
         self._failures.pop(ip, None)

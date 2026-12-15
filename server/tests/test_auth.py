@@ -29,15 +29,8 @@ async def test_rate_limit_blocks_ip_after_failures(harness):
         assert r.status_code == 429
         assert r.json()["error"]["code"] == "too_many_failed_attempts"
         assert int(r.headers["retry-after"]) == 900
-        # Even the right key is refused while blocked.
-        r = await c.get("/api/v1/devices", headers={"Authorization": f"Bearer {API_KEY}"})
-        assert r.status_code == 429
-    # Other IPs are not affected.
-    async with harness.client_from("192.168.1.67", {"Authorization": f"Bearer {API_KEY}"}) as c:
-        assert (await c.get("/api/v1/devices")).status_code == 200
-    harness.clock.advance(901)
-    async with harness.client_from("192.168.1.66", {"Authorization": f"Bearer {API_KEY}"}) as c:
-        assert (await c.get("/api/v1/devices")).status_code == 200
+        harness.clock.advance(901)
+        assert (await c.get("/api/v1/devices")).status_code == 401
 
 
 async def test_cf_connecting_ip_trusted_only_from_proxy(harness):
@@ -74,3 +67,24 @@ async def test_system_info(harness):
     assert body["timezone"] == "Europe/Zurich"
     assert body["device_count"] == 0
     assert body["server_time"].endswith("+01:00")  # December in Zurich
+
+
+async def test_correct_key_works_even_from_blocked_ip(harness):
+    # Otherwise anyone could lock the owner out, e.g. behind one tunnel address.
+    async with harness.client_from("192.168.1.90", {"Authorization": "Bearer wrong"}) as c:
+        for _ in range(5):
+            await c.get("/api/v1/devices")
+        assert (await c.get("/api/v1/devices")).status_code == 429
+        r = await c.get("/api/v1/devices", headers={"Authorization": f"Bearer {API_KEY}"})
+        assert r.status_code == 200
+        # Wrong guesses stay blocked.
+        assert (await c.get("/api/v1/devices")).status_code == 429
+
+
+async def test_security_headers_and_body_limit(harness):
+    r = await harness.client.get("/api/v1/devices")
+    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["x-content-type-options"] == "nosniff"
+    r = await harness.client.post("/api/v1/devices", content=b"x" * (65 * 1024), headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+    assert r.json()["error"]["code"] == "payload_too_large"

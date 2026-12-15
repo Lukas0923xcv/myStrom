@@ -16,6 +16,11 @@ RestartSec=5
 # Hardening. Some of these need mount namespaces, which unprivileged LXC
 # containers without nesting do not offer; install.sh then adds a drop-in
 # (mystrom-server.service.d/lxc.conf) that turns those off.
+# Database and backups readable by the service user only (the plug tokens are in there).
+UMask=0027
+# The server needs no Linux capabilities at all: port 8080 is unprivileged.
+CapabilityBoundingSet=
+AmbientCapabilities=
 NoNewPrivileges=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes

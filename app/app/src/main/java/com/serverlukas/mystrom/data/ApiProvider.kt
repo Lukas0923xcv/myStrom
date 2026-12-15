@@ -57,6 +57,10 @@ class ApiProvider @Inject constructor(private val settings: SettingsRepository) 
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
+            // The API never redirects. Following one could send the key to
+            // another host or downgrade https to http.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
