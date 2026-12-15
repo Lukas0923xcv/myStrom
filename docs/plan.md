@@ -1,6 +1,6 @@
 # Plan
 
-Status: phase 1, waiting for approval. Checked against the official API docs (api.mystrom.ch, Postman collection, 15.12.2026) and the `python-mystrom` library used by Home Assistant. No real device tested yet.
+Status: implemented (phases 2 to 8). Deviations from this plan are noted where they happened. Checked against the official API docs (api.mystrom.ch, Postman collection, 15.12.2026) and the `python-mystrom` library used by Home Assistant. No real device tested yet.
 
 ## 1. Findings from the myStrom API docs
 
@@ -193,7 +193,7 @@ Group/scene switching runs per plug concurrently; the response lists per-plug re
 
 ## 10. App
 
-- Kotlin, Compose, Material 3, single activity, Navigation Compose, MVVM, Hilt, minSdk 29, target/compile SDK 36.
+- Kotlin 2.4.21 (Hilt 2.61 cannot read Kotlin 2.5 metadata yet), Compose, Material 3, single activity, Navigation Compose, MVVM, Hilt, minSdk 29, target SDK 37, compile SDK 37.2.
 - API layer: generated from `server/openapi.json` with the openapi-generator Gradle plugin (`kotlin`, `jvm-retrofit2`, `kotlinx_serialization`) into `build/generated`. The spec is designed for the generator: no `oneOf` (rule params are a flat object with type-specific optional fields).
 - SSE via OkHttp `okhttp-sse`, reconnect with backoff, only while a screen is visible.
 - API key: AES-GCM key in the Android Keystore, ciphertext in DataStore. (`EncryptedSharedPreferences` is deprecated.)
@@ -206,8 +206,8 @@ Group/scene switching runs per plug concurrently; the response lists per-plug re
 - pytest + pytest-asyncio, httpx `AsyncClient` against the app, the fake plug on localhost ports.
 - Fake plug: configurable firmware profile (CH v1 without energy counter, CH v2/EU/Zero with), token, CORS rule, simulated reboot (new `boot_id`, counter back to 0), simulated outage, controllable power curve.
 - Clock injected everywhere (no `time.time()` in services), so schedule, timer, rule and DST tests run without sleeping.
-- `install.sh` tested in `debian:12` and `debian:13` Docker containers with systemd (Docker is available here).
-- App: unit tests for ViewModels and formatting; `./gradlew assembleDebug` and lint run here once the Android SDK is downloaded.
+- `install.sh` tested in Debian 12 and 13 containers with systemd (Docker Hub was rate-limited, so the images were built from Microsoft's devcontainer Debian bases).
+- App: JVM tests for JSON decoding, request encoding, error mapping and widget state, plus a contract test against a running server. No emulator: this build machine has no KVM.
 
 ## 12. Open items (not blocking)
 
