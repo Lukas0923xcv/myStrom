@@ -1,13 +1,19 @@
 package com.serverlukas.mystrom.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.os.Build
+import android.util.Log
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.serverlukas.mystrom.api.models.DeviceOut
@@ -41,10 +47,12 @@ class WidgetUpdater @Inject constructor(
 
     private val widgets: List<GlanceAppWidget> = listOf(SmallPlugWidget(), MultiPlugWidget())
 
-    private suspend fun allIds(): List<Pair<GlanceAppWidget, GlanceId>> {
-        val manager = GlanceAppWidgetManager(context)
-        return widgets.flatMap { w -> manager.getGlanceIds(w.javaClass).map { w to it } }
-    }
+    private val glanceManager by lazy { GlanceAppWidgetManager(context) }
+
+    private suspend fun allIds(): List<Pair<GlanceAppWidget, GlanceId>> =
+        // distinctBy guards against two widget classes resolving to the same name,
+        // which would draw every widget twice with the wrong layout.
+        widgets.flatMap { w -> glanceManager.getGlanceIds(w.javaClass).map { w to it } }.distinctBy { it.second }
 
     /** While the app is open, SSE updates flow into the widgets as well. */
     @OptIn(FlowPreview::class)
@@ -106,25 +114,72 @@ class WidgetUpdater @Inject constructor(
                 WidgetState.writeError(this, error)
             }
         }
+        draw(widget, id)
+    }
+
+    /**
+     * Glance normally redraws through a WorkManager job. While the app is in
+     * the background Android may hold that job back for minutes, so a tap
+     * changed the plug but the widget kept showing the old state. Composing
+     * here and handing the result to AppWidgetManager draws it right away.
+     */
+    private suspend fun draw(widget: GlanceAppWidget, id: GlanceId) {
+        // Below Android 12 lists in widgets need Glance's own session to serve their rows.
+        if (widget !is MultiPlugWidget || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                val views = widget.compose(context, id)
+                AppWidgetManager.getInstance(context).updateAppWidget(glanceManager.getAppWidgetId(id), views)
+            }.onFailure { Log.w(TAG, "direct widget draw failed", it) }
+        }
+        // Also tell Glance, so a session it already runs does not redraw older state later.
         widget.update(context, id)
     }
 
     suspend fun toggle(widgetId: GlanceId, deviceId: Int) {
         val widget = widgetFor(widgetId) ?: return
-        // Show the new state right away; the server answer replaces it a moment later.
-        setItems(widget, widgetId) { items ->
-            items.map { if (it.id == deviceId) it.copy(relay = it.relay != true, busy = true) else it }
+        val shown = (claim(widget, widgetId, deviceId) ?: return).shown
+        // Switch to the opposite of what the widget showed: when the shown state
+        // was old, a plain toggle would do the reverse of what the user asked for.
+        val action = when (shown) {
+            true -> SwitchAction.OFF
+            false -> SwitchAction.ON
+            null -> SwitchAction.TOGGLE
         }
-        val result = runCatching { repository.switch(deviceId, SwitchAction.TOGGLE) }
+        val result = runCatching { repository.switch(deviceId, action) }
         result.onSuccess { d ->
             setItems(widget, widgetId, error = null) { items -> items.map { if (it.id == d.id) d.toItem() else it } }
         }.onFailure { e ->
             val err = e.toAppError().toWidgetError() ?: WidgetError.SWITCH_FAILED
             setItems(widget, widgetId, error = err) { items ->
-                items.map { if (it.id == deviceId) it.copy(relay = it.relay != true, busy = false) else it }
+                items.map { if (it.id == deviceId) it.copy(relay = shown, busy = false) else it }
             }
         }
     }
+
+    /**
+     * Marks the device busy and shows the new state at once. Returns the state
+     * shown before the tap, or null when a switch is already under way (double tap).
+     */
+    private suspend fun claim(widget: GlanceAppWidget, id: GlanceId, deviceId: Int): Claim? = lock.withLock {
+        var claim: Claim? = null
+        updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
+            prefs.toMutablePreferences().apply {
+                val data = WidgetState.read(this)
+                val item = data.items.firstOrNull { it.id == deviceId } ?: return@apply
+                // A busy flag left behind by a killed process must not block the widget forever.
+                val stuck = System.currentTimeMillis() - (data.updatedAt ?: 0) > BUSY_TIMEOUT_MS
+                if (item.busy && !stuck) return@apply
+                claim = Claim(item.relay)
+                val items = data.items.map { if (it.id == deviceId) it.copy(relay = it.relay?.not(), busy = true) else it }
+                WidgetState.writeItems(this, items, data.title, System.currentTimeMillis())
+                WidgetState.writeError(this, null)
+            }
+        }
+        if (claim != null) draw(widget, id)
+        claim
+    }
+
+    private class Claim(val shown: Boolean?)
 
     suspend fun switchGroup(widgetId: GlanceId, groupId: Int, on: Boolean) {
         val widget = widgetFor(widgetId) ?: return
@@ -154,7 +209,7 @@ class WidgetUpdater @Inject constructor(
                 WidgetState.writeError(this, error)
             }
         }
-        widget.update(context, id)
+        draw(widget, id)
     }
 
     /** Android allows at most one periodic run per 15 minutes; taps and the open app fill the gaps. */
@@ -166,10 +221,22 @@ class WidgetUpdater @Inject constructor(
         )
     }
 
+    /** One refresh soon, e.g. after the system asked for a redraw with possibly old values. */
+    fun requestRefresh() {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WidgetRefreshWorker.NAME + "_once",
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build(),
+        )
+    }
+
     suspend fun cancelPeriodicRefreshIfUnused() {
         if (allIds().isEmpty()) WorkManager.getInstance(context).cancelUniqueWork(WidgetRefreshWorker.NAME)
     }
 }
+
+private const val TAG = "WidgetUpdater"
+private const val BUSY_TIMEOUT_MS = 30_000L
 
 private fun DeviceOut.toItem() = WidgetItem(
     id = id, name = name, relay = state.relay, powerW = state.powerW, online = state.online,

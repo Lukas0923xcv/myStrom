@@ -240,11 +240,13 @@ Costs are calculated in the app from the electricity price you enter in Rappen p
 
 ### Widgets and the Quick Settings tile
 
-- **Small widget:** one plug. Tap anywhere to toggle; shows the name, watts and on/off.
+- **Small widget:** one plug. Tap anywhere to switch it; shows the name, watts, on/off and the time of the values.
 - **Larger widget:** several plugs or a whole group, each with a switch and watts; for a group also "Ein" and "Aus" for all.
 - **Quick Settings tile:** switches the device chosen in the settings. On a locked phone, Android asks you to unlock first.
 
-A tap goes to the server immediately; the widget shows the expected new state right away and corrects it when the server answers. In the background, Android allows a widget refresh at most every 15 minutes; while the app is open, widgets also follow the live updates.
+A tap goes to the server immediately; the widget shows the expected new state right away and corrects it when the server answers. A tap switches to the opposite of what the widget shows, so an old value on the widget never makes a tap do the reverse. A second tap while the first is still under way is ignored.
+
+The app draws widgets itself instead of leaving it to Glance's background job, which Android may postpone for minutes while the app is closed. In the background, Android allows a widget refresh at most every 15 minutes; after an app update or a reboot the widgets refresh once on their own, and while the app is open they follow the live updates.
 
 ### Signing and updates
 
@@ -307,7 +309,7 @@ Building the app: `./gradlew assembleDebug` in `app/` (needs JDK 17+ and the And
 |---|---|
 | Server logic | 114 pytest tests with a fake plug (`server/tests/fakeplug.py`) that imitates the real API, including token, CORS rule, reboots and outages, and a fake clock for schedules, timers, DST and rules |
 | Installation | `install.sh`, `update.sh` (including 0.1 → 0.2 with existing data) and `uninstall.sh` in Debian 12 and 13 containers with systemd |
-| App logic | JVM tests for JSON handling, request encoding, error mapping, URL policy, CSV export and widget state |
+| App logic | JVM tests for JSON handling, request encoding, error mapping, URL policy, CSV export and widget state; a widget test that taps a placed widget against the real server |
 | App screens | UI tests (Robolectric) that drive the real screens against the real server and fake plugs, with screenshots; run against server 0.2 and the original 0.1 |
 | Continuous integration | GitHub Actions runs all of the above on every push |
 

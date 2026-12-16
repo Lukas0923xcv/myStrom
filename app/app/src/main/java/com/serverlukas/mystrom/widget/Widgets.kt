@@ -1,5 +1,6 @@
 package com.serverlukas.mystrom.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
@@ -81,7 +82,16 @@ private fun SmallContent() {
             data.config == null -> Text(ctx.getString(R.string.widget_not_configured), style = TextStyle(color = text))
             item == null -> Text(ctx.getString(R.string.widget_device_gone), style = TextStyle(color = text))
             else -> {
-                Text(item.name, maxLines = 1, style = TextStyle(color = text, fontWeight = FontWeight.Medium, fontSize = 14.sp))
+                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        item.name, maxLines = 1, modifier = GlanceModifier.defaultWeight(),
+                        style = TextStyle(color = text, fontWeight = FontWeight.Medium, fontSize = 14.sp),
+                    )
+                    // The age of the values, so old numbers are recognisable as such.
+                    data.updatedAt?.let {
+                        Text(Fmt.time(Instant.ofEpochMilli(it).atZone(Fmt.zone).toOffsetDateTime()), style = TextStyle(color = text, fontSize = 11.sp))
+                    }
+                }
                 Text(
                     when {
                         !online -> ctx.getString(R.string.badge_offline)
@@ -197,6 +207,13 @@ private fun ErrorLine(data: WidgetData) {
 
 /** Shared lifecycle: keep the periodic refresh alive while any widget exists. */
 abstract class BaseWidgetReceiver : GlanceAppWidgetReceiver() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        // The system asks for a redraw after an app update or reboot; the stored
+        // values may be hours old by then.
+        context.widgetUpdater().requestRefresh()
+    }
+
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         context.widgetUpdater().schedulePeriodicRefresh()
