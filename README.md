@@ -31,7 +31,7 @@ Aufbewahrung: Rohdaten 30 Tage, 5-Minuten-Werte 1 Jahr, Stundenwerte unbegrenzt.
 |---|---|
 | `server/` | Python-Server (FastAPI, SQLite), Installationsskripte, Tests, `openapi.json` |
 | `app/` | Android-App (Kotlin, Jetpack Compose) |
-| `docs/` | Anleitungen: [Installation](docs/install.md), [Cloudflare Tunnel](docs/cloudflare-tunnel.md), [ntfy](docs/ntfy.md), [Planung](docs/plan.md) |
+| `docs/` | [Wie alles funktioniert](docs/how-it-works.md) (Englisch), Anleitungen: [Installation](docs/install.md), [Cloudflare Tunnel](docs/cloudflare-tunnel.md), [ntfy](docs/ntfy.md), [Planung](docs/plan.md) |
 
 ## Server installieren
 
